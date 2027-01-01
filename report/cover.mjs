@@ -12,14 +12,19 @@ const counts = Object.fromEntries(Object.keys(order).map((s) => [s, FINDINGS.fil
 const total = FINDINGS.length;
 
 const phone = fs.readFileSync(path.join(REPORT, 'img', 'fixed', 'visit.png')).toString('base64');
-const fontCss = fs.readFileSync(path.join(REPORT, 'style.css'), 'utf8').split('\n').filter((l) => l.startsWith('@font-face')).join('\n');
+// Inlined as data: URIs: a file:// subresource does not reliably load inside
+// Playwright's page.setContent(), so plain file:// font URLs rendered as a
+// system-font fallback instead of the real ones (found by a second reviewer).
+const font = (file) => fs.readFileSync(path.join(REPORT, 'fonts', file)).toString('base64');
+const PLANTED = 12;
+const foundBySecondReviewer = FINDINGS.length - PLANTED;
 
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: 'Newsreader'; src: url('file://${REPORT}/fonts/newsreader/newsreader-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
-@font-face { font-family: 'Newsreader'; src: url('file://${REPORT}/fonts/newsreader/newsreader-latin-400-italic.woff2') format('woff2'); font-style: italic; }
-@font-face { font-family: 'Source Sans 3'; src: url('file://${REPORT}/fonts/source-sans-3/source-sans-3-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Source Sans 3'; src: url('file://${REPORT}/fonts/source-sans-3/source-sans-3-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('file://${REPORT}/fonts/ibm-plex-mono/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Newsreader'; src: url('data:font/woff2;base64,${font('newsreader/newsreader-latin-600-normal.woff2')}') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Newsreader'; src: url('data:font/woff2;base64,${font('newsreader/newsreader-latin-400-italic.woff2')}') format('woff2'); font-style: italic; }
+@font-face { font-family: 'Source Sans 3'; src: url('data:font/woff2;base64,${font('source-sans-3/source-sans-3-latin-400-normal.woff2')}') format('woff2'); }
+@font-face { font-family: 'Source Sans 3'; src: url('data:font/woff2;base64,${font('source-sans-3/source-sans-3-latin-700-normal.woff2')}') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('data:font/woff2;base64,${font('ibm-plex-mono/ibm-plex-mono-latin-600-normal.woff2')}') format('woff2'); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 1600px; height: 1200px; background: #10131A; color: #ECE8DF; font-family: 'Source Sans 3', sans-serif; position: relative; overflow: hidden; }
 .wrap { display: flex; height: 100%; }
@@ -40,10 +45,10 @@ th { color: #E8A33D; font-family: 'IBM Plex Mono', monospace; font-size: 16px; t
   <div class="left">
     <div class="label">Own demo project &middot; not client work</div>
     <h1>Larkspur Visits<br>mobile security assessment</h1>
-    <div class="sub">Twelve planted issues, found, fixed and retested closed</div>
+    <div class="sub">${PLANTED} planted issues plus ${foundBySecondReviewer} a second review found, all fixed and retested closed</div>
     <table>
       <tr><th>Severity</th><th>Found</th><th>After the fix</th></tr>
-      ${Object.entries(counts).map(([sev, n]) => `<tr><td>${sev}</td><td class="n before">${n} open</td><td class="n after">${n ? '0 open' : '&mdash;'}</td></tr>`).join('')}
+      ${Object.entries(counts).map(([sev, n]) => `<tr><td>${sev}</td><td class="n before">${n} open</td><td class="n after">${n ? '0 open' : 'none'}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="n before">${total} open</td><td class="n after">0 open</td></tr>
     </table>
   </div>
