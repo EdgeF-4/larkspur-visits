@@ -67,14 +67,14 @@ here is typed twice.
 | F-04 | High | 7.5 | Timesheet export returns any carer's visits on request |
 | F-05 | High | 7.1 | Any signed-in user reads every agency's clients and notes |
 | F-06 | High | 7.1 | Invite codes are short, predictable and can be guessed without limit |
-| F-13 | Medium | 6.5 | A client family account can list every staff member in the agency |
 | F-07 | Medium | 6.5 | A carer keeps a client's door code long after their last visit is done |
-| F-14 | Medium | 6.5 | A care note can be saved with a false date or another visit's photo |
 | F-08 | Medium | 5.7 | Login session is kept in plain app storage |
 | F-09 | Medium | 5.4 | A link can mark a visit done and open an outside page |
 | F-10 | Medium | 5.3 | Signup accepts a weak password with no email confirmation |
 | F-11 | Medium | 4.6 | Tokens, door codes and health notes are written to the device log |
 | F-12 | Medium | 4.3 | A manager can switch on the paid plan without paying |
+| F-13 | Medium | 4.3 | A client family account can list every staff member in the agency |
+| F-14 | Medium | 4.3 | A care note can be saved with a false date or another visit's photo |
 | F-16 | Low | 3.1 | The Android app allows unencrypted traffic |
 | F-17 | Low | 2.0 | Android backup is on and the app asks for permissions it does not use |
 
@@ -86,7 +86,7 @@ evidence/retest-summary.txt; the F-04 row there also explains a first fix that
 was incomplete, caught by a second reviewer, and closed by a second fix). Normal
 user journeys pass on both tags (evidence/normal-vulnerable.txt,
 evidence/normal-fixed.txt). Also checked, same method, and found fine: The anon key and the project URL are inside the app; A user can write to their own profile row; The main activity is exported in the Android manifest; Math.random appears in the app’s network code
--- see REPORT.pdf, "Checked and found fine."
+(see REPORT.pdf, "Looks wrong, is fine").
 <!-- findings-table:end -->
 
 CVSS 3.1 base scores are computed with `ae-cvss-calculator`
@@ -107,7 +107,7 @@ and after fixes: 10 controls failed as found; after fixes,
 9 pass, 2 fail, 5 are gaps (a feature the app
 does not have, not a coded defect), 5 are not tested. Every
 "not tested" row says why and what it would need (mostly: an installed APK on
-a device/emulator, which this environment cannot do: see Limits); minSdk,
+a device/emulator, which this environment cannot do, see Limits); minSdk,
 certificate pinning, and JS bundle obfuscation were all checked statically,
 without a device, and are not counted as "not tested."
 <!-- masvs-summary:end -->
