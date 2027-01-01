@@ -1,5 +1,7 @@
 # Larkspur Visits: mobile security assessment
 
+![16 front doors standing open before the fixes, and shut after](cover.png)
+
 Own demo project. Invented company and people. Not client work.
 
 A small home-care visit app (Expo + TypeScript + Supabase) with planted
@@ -28,7 +30,11 @@ The report a client would read: **[report/REPORT.pdf](report/REPORT.pdf)**
 - `report/`: `REPORT.html`/`.pdf` (the full report), `WRITEUP.html`/
   `.pdf` (the one-page summary), `findings.mjs`/`masvs.mjs` (the report's
   data), `diffs/` (the git diff of each fix).
-- `cover.png`: 1600x1200 before/after summary with a phone screen.
+- `cover.png` and the street in the report: one front door per finding, open as
+  wide as the finding is severe. Rendered by `report/street/street.py` (Blender,
+  `pip install bpy`), only needed again if a rating changes.
+- `PRODUCT.md`, `DESIGN.md`: who the report is for and why it looks like this.
+- `test/demo-photo.jpg`: a computer-made photo for the invented care note.
 
 ## Run it in 3 commands
 

@@ -1,5 +1,5 @@
 # command: npx tsc --noEmit
-# date: 2027-01-01T08:14:27.882Z
-# version: vulnerable (2b088d5)
+# date: 2027-01-01T09:38:55.287Z
+# version: vulnerable (cec9950)
 
 tsc --noEmit: no errors

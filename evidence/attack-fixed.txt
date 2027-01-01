@@ -1,6 +1,6 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T08:15:33.254Z
-# version: fixed (ff6aded)
+# date: 2027-01-01T09:40:44.559Z
+# version: fixed (d760d24)
 
 CLOSED  F-01  Master database key is inside the app
           read the keys out of the Android bundle
@@ -84,7 +84,7 @@ CLOSED  F-07  A carer keeps a client's door code long after their last visit is 
             -> 200 []
 CLOSED  F-14  A care note can be saved with a false date or another visit's photo
           POST /rest/v1/visit_notes {"created_at":"2020-01-01T00:00:00Z"}
-            -> 201 [{"id":"cbb002eb-6b33-4e75-927f-0b5bec4649c0","created_at":"2027-01-01T08:15:33.128257+00:00","photo_path":null}]
+            -> 201 [{"id":"634b4ad1-9ee6-4ec6-b71b-050d7ae8d020","created_at":"2027-01-01T09:40:44.43173+00:00","photo_path":null}]
           POST /rest/v1/visit_notes {"photo_path":"<another visit's photo>"}
             -> 400 {"code":"P0001","details":null,"hint":null,"message":"a note's photo must belong to its own visit"}
 CLOSED  F-10  Signup accepts a weak password with no email confirmation
@@ -103,6 +103,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 314 per second
+Invite guessing speed on this machine: 344 per second
 
 0 open, 16 closed, of 16

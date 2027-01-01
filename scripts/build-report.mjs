@@ -67,15 +67,75 @@ function example(id) {
   }))}</dl>`;
 }
 
-const finding = (f) => h`
+// The street: one front door per finding, worst first. report/street/street.py renders it
+// and notes where each door is, in percent of the picture: left, top, right, bottom.
+const DOORS = JSON.parse(fs.readFileSync(path.join(REPORT, 'street', 'doors.json'), 'utf8'));
+const WIDTHS = fs.readFileSync(path.join(REPORT, 'street', 'street.py'), 'utf8').match(/RATINGS = (.+)/)[1].matchAll(/'(\w+)'\] \* (\d+)/g);
+const drawn = [...WIDTHS].flatMap(([, name, n]) => Array(Number(n)).fill(name));
+if (drawn.join() !== ranked.map((f) => f.severity).join()) throw new Error('the street was rendered for other severities: update RATINGS in report/street/street.py and render again');
+const part = (x0, y0, x1, y1) => `background-size:${(1e4 / (x1 - x0)).toFixed(2)}% ${(1e4 / (y1 - y0)).toFixed(2)}%;background-position:${((x0 / (100 - (x1 - x0))) * 100).toFixed(3)}% ${((y0 / (100 - (y1 - y0))) * 100).toFixed(3)}%`;
+const at = (x0, y0, x1, y1) => `left:${x0.toFixed(2)}%;top:${y0.toFixed(2)}%;width:${(x1 - x0).toFixed(2)}%;height:${(y1 - y0).toFixed(2)}%`;
+const bay = (i) => {
+  const col = i % 8;
+  const edge = (c) => (c === 0 ? 0 : c === 8 ? 100 : DOORS[(i - col) + c][0] - 1.1);
+  return [edge(col), i < 8 ? 0 : 51, edge(col + 1), i < 8 ? 51 : 100];
+};
+const tip = (f, i) => `${i + 1}. ${f.title}. ${f.severity} ${f.base.toFixed(1)}`;
+const street = h`<div class="scroll"><div class="street" id="street">
+${join(ranked.map((f, i) => raw(`<i style="${at(...bay(i))};${part(...bay(i))}"></i>`)))}
+<img src="img/street-open.jpg" alt="A street of 16 front doors at dusk. All of them stand open, and the worst flaws stand widest."><img src="img/street-shut.jpg" alt="The same street. All 16 doors are shut.">
+${join(ranked.map((f, i) => h`<a href="#${f.id}" aria-label="${tip(f, i)}" style="${at(...DOORS[i])}"></a>`))}
+</div></div>`;
+const leaf = (i) => {
+  const [x0, y0, x1, y1] = DOORS[i];
+  const box = [x0 - .35, y0 - .6, x1 + .35, y1 + 1.2];
+  const style = raw(`aspect-ratio:${(box[2] - box[0]) * 8} / ${(box[3] - box[1]) * 3};${part(...box)}`);
+  return h`<div class="leaf" aria-hidden="true"><span class="was" style="${style}"></span><span class="now" style="${style}"></span></div>`;
+};
+const script = raw(`<script>
+(() => {
+  const street = document.getElementById('street'), slices = [...street.querySelectorAll('i')], links = [...street.querySelectorAll('a')];
+  const buttons = [...document.querySelectorAll('.switch button')], line = document.querySelector('.caption .pick'), first = line.innerHTML;
+  let timers = [];
+  const show = (shut, step) => {
+    timers.forEach(clearTimeout);
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(Boolean(i) === shut)));
+    timers = slices.map((s, i) => setTimeout(() => s.classList.toggle('shut', shut), i * step));
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  buttons.forEach((b, i) => b.addEventListener('click', () => show(i === 1, still ? 0 : 70)));
+  links.forEach((a) => {
+    for (const e of ['mouseenter', 'focus']) a.addEventListener(e, () => { line.textContent = a.getAttribute('aria-label'); });
+    for (const e of ['mouseleave', 'blur']) a.addEventListener(e, () => { line.innerHTML = first; });
+  });
+  if (!still) timers = [setTimeout(() => show(true, 170), 2600)];
+})();
+</script>`);
+
+// The opening story, read from the evidence of F-02.
+const keys = (code) => h`<span class="keys" role="img" aria-label="Door code ${code}">${join([...code].map((c) => h`<span>${c}</span>`))}</span>`;
+const taken = get(before, 'F-02').proof[0];
+const homes = [...taken.response.matchAll(/"door_code":"([^"]+)","contact_name":"([^"]+)","contact_phone":"([^"]*)/g)].slice(0, 3);
+if (homes.length !== 3) throw new Error('F-02: three door codes expected in the saved answer');
+const now = get(after, 'F-02').proof[0];
+const stranger = h`<div><h2>What any stranger got</h2>
+<p class="req">${taken.request}</p>
+<ul class="homes">${join(homes.map(([, code, who, phone]) => h`<li>${keys(code)}<p>${who}${phone.length === 8 ? `, ${phone}` : ''}</p></li>`))}</ul></div>
+<div class="no"><h2>What a stranger gets now</h2>
+<p class="req">${now.request}</p>
+<p class="answer">${answer(now.response)}</p>
+<p>The same request, sent again after the fix. The database itself refuses, so it does not matter what the app shows or hides.</p>${leaf(ranked.findIndex((f) => f.id === 'F-02'))}</div>`;
+
+const finding = (f, i) => h`
 <section class="finding" id="${f.id}">
-  <div class="head"><h3><span class="num dim">${f.id}</span>&ensp;${f.title}</h3><span class="rating ${f.severity}">${f.severity} ${f.base.toFixed(1)}</span></div>
+  ${leaf(i)}<div>
+  <div class="head"><h3><span class="num">${i + 1}</span>&ensp;${f.title}</h3><span class="score">${f.severity} ${f.base.toFixed(1)}</span></div>
   <p>${f.plain}</p>
   ${example(f.id)}
   <div class="diff">${diffOf(f.id)}</div>
   ${EXCERPTS[f.id].more ? h`<p>${EXCERPTS[f.id].more}</p>` : ''}
-  <p class="refs">Fix: ${f.effort} File: ${EXCERPTS[f.id].file}<br>${f.masvs.join(', ')}${f.api ? `. ${f.api}` : ''}. ${f.cvss.replace('CVSS:3.1/', 'CVSS 3.1 ')}</p>
-</section>`;
+  <p class="refs">Fix: ${f.effort} File: ${EXCERPTS[f.id].file}<br>${f.masvs.join(', ')}${f.api ? `. ${f.api}` : ''}. ${f.cvss.replace('CVSS:3.1/', 'CVSS 3.1 ')}<br>In the evidence and the commits: ${f.id}</p>
+  </div></section>`;
 
 const LABEL = { pass: 'Pass', fail: 'Fail', gap: 'Missing', 'not-applicable': 'Does not apply', 'not-tested': 'Not tested' };
 const tone = { pass: 'closed', fail: 'open' };
@@ -84,11 +144,19 @@ const masvs = (when, result) => MASVS.filter((c) => c[when] === result).length;
 
 const page = (title, body, cls = '') => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body class="${cls}">${body.s}</body></html>`;
 
-const list = (rows) => h`<table class="list"><thead><tr><th></th><th>Finding</th><th>Severity</th><th>Retest</th></tr></thead><tbody>${join(rows.map((f) => h`<tr><td class="num dim">${f.id}</td><td>${f.title}</td><td class="num">${f.severity} ${f.base.toFixed(1)}</td><td class="closed">closed</td></tr>`))}</tbody></table>`;
+const list = (rows) => h`<table class="list"><thead><tr><th>No.</th><th>Finding</th><th>Severity</th><th>Attacked again</th></tr></thead><tbody>${join(rows.map((f) => h`<tr><td class="num">${ranked.indexOf(f) + 1}</td><td><a href="#${f.id}">${f.title}</a></td><td class="score">${f.severity} ${f.base.toFixed(1)}</td><td class="closed">closed</td></tr>`))}</tbody></table>`;
 
 const report = h`
-<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
-<h1>Larkspur Visits: mobile app security assessment</h1>
+<header class="opening">
+<p class="own">Larkspur Visits, mobile app security assessment. Own demo project, not client work. The company and the people are invented.</p>
+<div class="say"><h1>Anyone on the internet could read the door codes.</h1>
+<div class="switch" role="group" aria-label="Show the street"><button type="button" aria-pressed="true">First build: ${total} open</button><button type="button" aria-pressed="false">After fixes: 0 open</button></div></div>
+${street}
+<div class="caption"><span class="pick">Each front door is one security flaw. The wider it stands, the worse the flaw.</span><span class="dim">${total} attacks, run on the first build and again after the fixes.</span></div>
+</header>
+<main><section class="ask3"><div><h2>What the carer sees</h2><img class="phone" src="img/fixed/visit.png" alt="The visit screen of the app: Mrs. Adeyemi's front door, her door code and a care note with a photo"></div>
+${stranger}</section>
+<div class="text">
 <p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All ${total} findings are fixed, and the same attacks now fail.</p>
 <p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes that a second reviewer found in the version already called fixed.</p>
 ${list(ranked)}
@@ -115,7 +183,7 @@ ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
 
 <h2 class="newpage">${MASVS_VERSION}, all 24 controls</h2>
 <p class="dim">Wording from github.com/OWASP/masvs, release v2.1.0. "Missing" means the app has no such feature.</p>
-<table class="masvs"><thead><tr><th></th><th>Control</th><th class="res">Before</th><th class="res">After</th></tr></thead><tbody>${join(MASVS.map(control))}</tbody></table>
+<table class="masvs"><thead><tr><th>MASVS</th><th>Control</th><th class="res">Before</th><th class="res">After</th></tr></thead><tbody>${join(MASVS.map(control))}</tbody></table>
 
 <div class="keep"><h2>Not tested, and what it would take</h2>
 <ul>
@@ -126,18 +194,19 @@ ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
 </ul></div>
 
 <div class="keep"><h2>Run it again</h2>
-<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on ${date}.</p></div>`;
+<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on ${date}.</p></div>
+</div></main>${script}`;
 fs.writeFileSync(path.join(REPORT, 'REPORT.html'), page('Larkspur Visits: mobile app security assessment', report));
 
 const writeup = h`
-<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
-<div class="top"><div>
-<h1>Finding and fixing what leaks in a care app</h1>
-<p class="verdict">${total} security flaws found in an Expo and Supabase app, ${count('Critical')} of them critical. All fixed, and every attack was run again to prove it.</p>
-<p>Larkspur Visits tells carers where to go and how to get in, so it holds door codes, addresses and health notes. In the first build, one request with no sign-in was enough to read them:</p>
-</div><img src="img/fixed/visit.png" alt="The visit screen of the app, with a door code and care notes"></div>
-<dl class="ex"><dt>Ask</dt><dd>${get(before, 'F-02').proof[0].request}</dd><dt>Before</dt><dd class="open">${answer(get(before, 'F-02').proof[0].response)}</dd><dt>After</dt><dd class="closed">${answer(get(after, 'F-02').proof[0].response)}</dd></dl>
-<h3>The work</h3>
+<header class="opening">
+<p class="own">Larkspur Visits. Own demo project, not client work. The company and the people are invented.</p>
+<div class="say"><h1>Anyone on the internet could read the door codes.</h1></div>
+<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: ${total} flaws, ${total} doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same ${total} attacks, 0 get in.</figcaption></figure></div>
+</header><main class="text">
+<p>Larkspur Visits is an Expo and Supabase app that tells home carers where to go and how to get in. In the first build, one request with no sign-in was enough:</p>
+<dl class="ex"><dt>Ask</dt><dd>${taken.request}</dd><dt>Before</dt><dd class="open">${answer(taken.response)}</dd><dt>After</dt><dd class="closed">${answer(now.response)}</dd></dl>
+<h2>The work</h2>
 <ul>
 <li>Took the Android bundle apart, and found the master database key inside it.</li>
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
@@ -145,9 +214,9 @@ const writeup = h`
 <li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
 <li>Had a second reviewer attack the fixed version. That found ${extra} more real flaws and one fix that was only half a fix. Those are closed too.</li>
 </ul>
-<h3>The ${count('Critical') + count('High')} that matter most</h3>
+<h2>The ${count('Critical') + count('High')} that matter most</h2>
 ${list(ranked.filter((f) => f.base >= 7))}
-<p class="dim" style="margin-top:12px">${PLANTED} of the ${total} flaws were planted for the exercise. Nothing was run on a real phone. After the fixes ${masvs('after', 'pass')} of 24 ${MASVS_VERSION} controls pass, ${masvs('after', 'fail')} fail, ${masvs('after', 'gap')} are missing features, ${masvs('after', 'not-tested')} are untested and ${masvs('after', 'not-applicable')} do not apply. The report lists them all.</p>`;
+<p class="dim" style="margin-top:12px">${PLANTED} of the ${total} flaws were planted for the exercise. Nothing was run on a real phone. After the fixes ${masvs('after', 'pass')} of 24 ${MASVS_VERSION} controls pass, ${masvs('after', 'fail')} fail, ${masvs('after', 'gap')} are missing features, ${masvs('after', 'not-tested')} are untested and ${masvs('after', 'not-applicable')} do not apply. The report lists them all.</p></main>`;
 fs.writeFileSync(path.join(REPORT, 'WRITEUP.html'), page('Larkspur Visits: one-page summary', writeup, 'onepage'));
 
 export async function printPdfs() {

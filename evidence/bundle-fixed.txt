@@ -1,9 +1,9 @@
 # command: npx expo export --platform android  (then searched for keys and addresses)
-# date: 2027-01-01T08:15:35.371Z
-# version: fixed (ff6aded)
+# date: 2027-01-01T09:40:46.637Z
+# version: fixed (d760d24)
 
-file: entry-53c2952e4ad03e2c35505f231dcec8d2.hbc
-size: 3219230 bytes
+file: entry-7f432be153c69c92d194c0fda9ff740d.hbc
+size: 3222976 bytes
 format: Hermes bytecode, version 99
 keys of the local stack found: 1
   role anon: eyJhbGciOiJI...[cut]

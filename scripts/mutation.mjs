@@ -15,11 +15,11 @@ const OUT = path.join(ROOT, 'evidence');
 fs.mkdirSync(OUT, { recursive: true });
 
 // What to undo for each finding, inside a tree already checked out at `fixed`.
-// `commit` is the commit that carries the fix; `paths`, if given, narrows the
+// `commit` is how the subject of the commit that carries the fix begins; `paths`, if given, narrows the
 // diff to just those files, for a commit that bundles more than one
 // finding's fix (F-13, F-07, F-14, F-10 all land in one commit).
 const FIXES = {
-  'F-01': { commit: 'b83c112' },
+  'F-01': { commit: 'Fix F-01:' },
   // F-02 and F-05 add functions that later migrations use, so their commits
   // cannot be taken out of the middle. For these two the hole is put back by
   // one extra migration at the end: the same open access the first build had,
@@ -32,20 +32,29 @@ create policy "mutation: open again" on public.client_access for select to anon 
     sql: `create policy "mutation: open again" on public.clients for select to authenticated using (true);
 create policy "mutation: open again" on public.visit_notes for select to authenticated using (true);`,
   },
-  'F-04': { commit: 'ff6aded' }, // the real, final fix; round one (25ad361) stays in place either way
-  'F-03': { commit: '750e6fb' },
-  'F-06': { commit: '8f93d2b' },
-  'F-12': { commit: '43c935c' },
-  'F-08': { commit: 'fb31ddd' },
-  'F-09': { commit: '6297dbd' },
-  'F-11': { commit: 'a54288f' },
-  'F-16': { commit: '0ccbc79' },
-  'F-17': { commit: '80b6bfc' },
-  'F-13': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000001_fix_f13_profiles_scope.sql'] },
-  'F-07': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000002_fix_f07_door_code_window.sql'] },
-  'F-14': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000003_fix_f14_note_integrity.sql'] },
-  'F-10': { commit: 'f5eb89b', paths: ['supabase/config.toml'] },
+  'F-04': { commit: 'Fix F-04 (round 2):' }, // the real, final fix; round one ("Fix F-04:") stays in place either way
+  'F-03': { commit: 'Fix F-03:' },
+  'F-06': { commit: 'Fix F-06:' },
+  'F-12': { commit: 'Fix F-12:' },
+  'F-08': { commit: 'Fix F-08:' },
+  'F-09': { commit: 'Fix F-09:' },
+  'F-11': { commit: 'Fix F-11:' },
+  'F-16': { commit: 'Fix F-16:' },
+  'F-17': { commit: 'Fix F-17:' },
+  'F-13': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000001_fix_f13_profiles_scope.sql'] },
+  'F-07': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000002_fix_f07_door_code_window.sql'] },
+  'F-14': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000003_fix_f14_note_integrity.sql'] },
+  'F-10': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/config.toml'] },
 };
+
+// Commits are found by their subject, so this keeps working after a rebase.
+const history = run('git', ['log', '--format=%H %s', 'fixed'], { cwd: ROOT }).trim().split('\n');
+for (const fix of Object.values(FIXES)) {
+  if (!fix.commit) continue;
+  const found = history.filter((l) => l.slice(41).startsWith(fix.commit));
+  if (found.length !== 1) throw new Error(`${found.length} commits start with "${fix.commit}"`);
+  fix.commit = found[0].slice(0, 40);
+}
 
 function undoFix(dir, id) {
   // Reverse-apply exactly that commit's own diff (optionally narrowed to a

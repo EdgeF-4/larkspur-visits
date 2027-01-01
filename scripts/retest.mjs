@@ -102,7 +102,7 @@ const note =
   'correctly, but still ran the export query with the service-role key, which ignores row ' +
   'level security, so a carer who had moved to another agency, or been removed outright, ' +
   'could still pull the old agency\'s visits. A second reviewer found this; it is closed in ' +
-  'a second fix (commit ff6aded) that runs the export under the caller\'s own token instead.';
+  'a second fix (commit "Fix F-04 (round 2)") that runs the export under the caller\'s own token instead.';
 
 const text = `${summary.join('\n')}\n\n${note}\n\n${failed ? 'FAILED: results differ from what is expected' : 'As expected'}`;
 console.log(`\n${text}`);

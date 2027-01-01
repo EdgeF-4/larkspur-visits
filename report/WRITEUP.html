@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Larkspur Visits: one-page summary</title><link rel="stylesheet" href="style.css"></head><body class="onepage">
-<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
-<div class="top"><div>
-<h1>Finding and fixing what leaks in a care app</h1>
-<p class="verdict">16 security flaws found in an Expo and Supabase app, 2 of them critical. All fixed, and every attack was run again to prove it.</p>
-<p>Larkspur Visits tells carers where to go and how to get in, so it holds door codes, addresses and health notes. In the first build, one request with no sign-in was enough to read them:</p>
-</div><img src="img/fixed/visit.png" alt="The visit screen of the app, with a door code and care notes"></div>
+<header class="opening">
+<p class="own">Larkspur Visits. Own demo project, not client work. The company and the people are invented.</p>
+<div class="say"><h1>Anyone on the internet could read the door codes.</h1></div>
+<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: 16 flaws, 16 doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same 16 attacks, 0 get in.</figcaption></figure></div>
+</header><main class="text">
+<p>Larkspur Visits is an Expo and Supabase app that tells home carers where to go and how to get in. In the first build, one request with no sign-in was enough:</p>
 <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/client_access  (anon key, not signed in)</dd><dt>Before</dt><dd class="open">200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},
  {"door_code":"9925#","contact_name":"Neighbor at no. 5","contact_phone":"555-0177"},
  {"door_code":"3318#","contact_name":"Son","con...</dd><dt>After</dt><dd class="closed">401 permission denied for table client_access</dd></dl>
-<h3>The work</h3>
+<h2>The work</h2>
 <ul>
 <li>Took the Android bundle apart, and found the master database key inside it.</li>
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
@@ -16,6 +16,6 @@
 <li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
 <li>Had a second reviewer attack the fixed version. That found 4 more real flaws and one fix that was only half a fix. Those are closed too.</li>
 </ul>
-<h3>The 6 that matter most</h3>
-<table class="list"><thead><tr><th></th><th>Finding</th><th>Severity</th><th>Retest</th></tr></thead><tbody><tr><td class="num dim">F-01</td><td>Master database key is inside the app</td><td class="num">Critical 9.8</td><td class="closed">closed</td></tr><tr><td class="num dim">F-02</td><td>Door codes and emergency contacts are readable by anyone</td><td class="num">Critical 9.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-03</td><td>Visit photos are on public links</td><td class="num">High 8.2</td><td class="closed">closed</td></tr><tr><td class="num dim">F-04</td><td>Timesheet export returns any carer's visits on request</td><td class="num">High 7.5</td><td class="closed">closed</td></tr><tr><td class="num dim">F-05</td><td>Any signed-in user reads every agency's clients and notes</td><td class="num">High 7.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-06</td><td>Invite codes are short, predictable and can be guessed without limit</td><td class="num">High 7.1</td><td class="closed">closed</td></tr></tbody></table>
-<p class="dim" style="margin-top:12px">12 of the 16 flaws were planted for the exercise. Nothing was run on a real phone. After the fixes 9 of 24 OWASP MASVS v2.1.0 controls pass, 2 fail, 5 are missing features, 5 are untested and 3 do not apply. The report lists them all.</p></body></html>
+<h2>The 6 that matter most</h2>
+<table class="list"><thead><tr><th>No.</th><th>Finding</th><th>Severity</th><th>Attacked again</th></tr></thead><tbody><tr><td class="num">1</td><td><a href="#F-01">Master database key is inside the app</a></td><td class="score">Critical 9.8</td><td class="closed">closed</td></tr><tr><td class="num">2</td><td><a href="#F-02">Door codes and emergency contacts are readable by anyone</a></td><td class="score">Critical 9.1</td><td class="closed">closed</td></tr><tr><td class="num">3</td><td><a href="#F-03">Visit photos are on public links</a></td><td class="score">High 8.2</td><td class="closed">closed</td></tr><tr><td class="num">4</td><td><a href="#F-04">Timesheet export returns any carer's visits on request</a></td><td class="score">High 7.5</td><td class="closed">closed</td></tr><tr><td class="num">5</td><td><a href="#F-05">Any signed-in user reads every agency's clients and notes</a></td><td class="score">High 7.1</td><td class="closed">closed</td></tr><tr><td class="num">6</td><td><a href="#F-06">Invite codes are short, predictable and can be guessed without limit</a></td><td class="score">High 7.1</td><td class="closed">closed</td></tr></tbody></table>
+<p class="dim" style="margin-top:12px">12 of the 16 flaws were planted for the exercise. Nothing was run on a real phone. After the fixes 9 of 24 OWASP MASVS v2.1.0 controls pass, 2 fail, 5 are missing features, 5 are untested and 3 do not apply. The report lists them all.</p></main></body></html>

@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01T08:14:23.169Z",
-  "version": "vulnerable (2b088d5)",
+  "date": "2027-01-01T09:38:49.314Z",
+  "version": "vulnerable (cec9950)",
   "results": [
     {
       "id": "F-01",
@@ -47,11 +47,11 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a84d5\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b8b45\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"body\":\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"}]"
+          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
         },
         {
           "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
@@ -59,15 +59,15 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a84d5\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b8b45\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"body\":\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"}]"
+          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"6031b12c-7749-4ebb-8533-e84c4c522d2e\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"ce5d9033-bff8-4da8-84e3-ce8c4629853c\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -82,19 +82,19 @@
       "proof": [
         {
           "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (anon key, not signed in)",
-          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:00..."
         },
         {
           "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
-          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:00..."
         },
         {
           "request": "POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)",
-          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:00..."
         },
         {
           "request": "POST /functions/v1/visit-export  (the same carer after being removed from the agency)",
-          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:00..."
         },
         {
           "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
@@ -117,7 +117,7 @@
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"6ac13215-82fc-4b00-98a0-09f43cd0535b\",\"version\":\"2c71e518-bed1-4a2b-ab6a-e57f88fc0cf1\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"1c445f29-be3e-406c-a737-820339d0a87e\",\"version\":\"419a23d0-63da-4ba6-92a3-5e11e49ecb40\"}"
         }
       ]
     },
@@ -239,11 +239,11 @@
       "proof": [
         {
           "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
-          "response": "201 [{\"id\":\"1cc7e58c-cc06-4249-90b1-bb405b19b739\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
+          "response": "201 [{\"id\":\"e326e640-16d8-4b89-820e-7f39014cd0f1\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
         },
         {
           "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
-          "response": "201 [{\"id\":\"d5ed9559-7d93-423d-abb3-ab7145e022db\",\"created_at\":\"2027-01-01T08:14:22.983427+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
+          "response": "201 [{\"id\":\"c317cc83-7884-4fc4-af37-11288ea5eff4\",\"created_at\":\"2027-01-01T09:38:49.092439+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
         }
       ]
     },
@@ -290,7 +290,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 340,
+    "guessesPerSecond": 307,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

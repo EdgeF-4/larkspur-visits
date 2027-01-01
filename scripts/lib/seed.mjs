@@ -74,7 +74,7 @@ export async function seed(stack) {
     headers: { 'content-type': 'image/jpeg' },
   });
   await insert('visit_notes', [
-    { visit_id: IDS.visit1, author_id: users.carer, body: 'Breakfast and tablets taken. Small bruise on left arm, photo added.', photo_path: photoPath },
+    { visit_id: IDS.visit1, author_id: users.carer, body: 'Lunch eaten, tablets taken. Small bruise on left arm. Photo added.', photo_path: photoPath },
     { visit_id: IDS.visit2, author_id: users.carer, body: 'Mr. Holloway unsteady on the stairs today.', photo_path: null },
   ]);
   return { users, photoPath };
