@@ -1,6 +1,7 @@
 // Everything about a finding that is not printed by a test: the plain-words
 // sentence, the MASVS control, the CVSS vector, and how much the fix cost.
-// F-13 to F-10 were not planted: a second pass, started without the first one's notes, found them in the fixed build.
+// F-07, F-10, F-13 and F-14 were not planted: a second pass, started without the first one's notes,
+// found them in the fixed build. F-15 showed up when the built app ran on an Android emulator.
 export const PLANTED = 12;
 export const FINDINGS = [
   {

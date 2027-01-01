@@ -1,9 +1,12 @@
-commit b83c1127cf146208e59fb93f08f1828d6be1cff2
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:34 2027 +0000
-
-    Fix F-01: take the master database key out of the app; add carers through a server function
-
+diff --git a/.env.example b/.env.example
+index 4850f89..84f9250 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,4 +1,2 @@
+ EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321
+ EXPO_PUBLIC_SUPABASE_ANON_KEY=
+-# used by the "Add a carer" screen
+-EXPO_PUBLIC_SUPABASE_SERVICE_KEY=
 diff --git a/src/lib/admin.ts b/src/lib/admin.ts
 index d3f0db1..153c65d 100644
 --- a/src/lib/admin.ts
@@ -103,26 +106,4 @@ index 0000000..ed45ab8
 +  });
 +  if (!updated.ok) return reply({ error: 'could not set the role' }, 500);
 +  return reply({ id });
-+});
-diff --git a/test/unit/no-server-key.test.mjs b/test/unit/no-server-key.test.mjs
-new file mode 100644
-index 0000000..c19e9b8
---- /dev/null
-+++ b/test/unit/no-server-key.test.mjs
-@@ -0,0 +1,16 @@
-+// F-01: nothing in the app code may read a server key.
-+import assert from 'node:assert/strict';
-+import fs from 'node:fs';
-+import path from 'node:path';
-+import test from 'node:test';
-+
-+const files = (dir) =>
-+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-+    e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)],
-+  );
-+
-+test('app and src never mention a service key', () => {
-+  for (const file of [...files('app'), ...files('src')]) {
-+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /SERVICE_(ROLE_)?KEY|service_role/, file);
-+  }
 +});

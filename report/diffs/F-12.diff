@@ -1,9 +1,3 @@
-commit 43c935cc49721028ed874cd60a9e2827ca692bd4
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:35 2027 +0000
-
-    Fix F-12: only the server can change an agency's plan
-
 diff --git a/app/team.tsx b/app/team.tsx
 index e143f86..390f8a7 100644
 --- a/app/team.tsx
@@ -41,7 +35,7 @@ index a1f835d..60e345f 100644
 -}
 diff --git a/supabase/migrations/20260102000005_fix_f12_plan.sql b/supabase/migrations/20260102000005_fix_f12_plan.sql
 new file mode 100644
-index 0000000..450aa57
+index 0000000..9b2abfd
 --- /dev/null
 +++ b/supabase/migrations/20260102000005_fix_f12_plan.sql
 @@ -0,0 +1,4 @@

@@ -1,9 +1,3 @@
-commit 9d95afe793d22111017f013691d61ebe63671547
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:34 2027 +0000
-
-    Fix F-02: row level security on door codes and emergency contacts
-
 diff --git a/supabase/migrations/20260102000001_fix_f02_client_access.sql b/supabase/migrations/20260102000001_fix_f02_client_access.sql
 new file mode 100644
 index 0000000..eb2b75b

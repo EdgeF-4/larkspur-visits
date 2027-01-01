@@ -139,7 +139,7 @@ const finding = (f, i) => h`
   ${example(f.id)}
   <div class="diff">${diffOf(f.id)}</div>
   ${EXCERPTS[f.id].more ? h`<p>${EXCERPTS[f.id].more}</p>` : ''}
-  <p class="refs">Fix: ${f.effort} File: ${EXCERPTS[f.id].file}<br>${f.masvs.join(', ')}${f.api ? `. ${f.api}` : ''}. ${f.cvss.replace('CVSS:3.1/', 'CVSS 3.1 ')}<br>In the evidence and the commits: ${f.id}</p>
+  <p class="refs">Fix: ${f.effort} File: ${EXCERPTS[f.id].file}<br>${f.masvs.join(', ')}${f.api ? `. ${f.api}` : ''}. ${f.cvss.replace('CVSS:3.1/', 'CVSS 3.1 ')}</p>
   </div></section>`;
 
 const LABEL = { pass: 'Pass', fail: 'Fail', gap: 'Missing', 'not-applicable': 'Does not apply', 'not-tested': 'Not tested' };

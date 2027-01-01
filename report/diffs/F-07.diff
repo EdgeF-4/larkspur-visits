@@ -1,12 +1,6 @@
-commit f5eb89b686996cc00bb77f6a4abb1695ac7e5011
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 06:22:26 2027 +0000
-
-    Fix F-13, F-07, F-14: scope the staff roster by role, time-box a carer's door-code access, and stop a note from carrying a false date or a foreign photo
-
 diff --git a/supabase/migrations/20260103000002_fix_f07_door_code_window.sql b/supabase/migrations/20260103000002_fix_f07_door_code_window.sql
 new file mode 100644
-index 0000000..f8d4cf5
+index 0000000..367a596
 --- /dev/null
 +++ b/supabase/migrations/20260103000002_fix_f07_door_code_window.sql
 @@ -0,0 +1,17 @@
@@ -27,3 +21,38 @@ index 0000000..f8d4cf5
 +              and v.starts_at > now() - interval '14 days'))
 +    ))
 +$$;
+diff --git a/supabase/migrations/20260104000001_fix_f07_keep_visit_history.sql b/supabase/migrations/20260104000001_fix_f07_keep_visit_history.sql
+new file mode 100644
+index 0000000..7dfc367
+--- /dev/null
++++ b/supabase/migrations/20260104000001_fix_f07_keep_visit_history.sql
+@@ -0,0 +1,29 @@
++-- F-07, second part. The 14 day limit sat in can_see_client(), which also guards the
++-- clients table, so older visits lost their client's name and last month's timesheet
++-- failed. Who the client is follows the visits a carer made. The way into the home
++-- follows the 14 days.
++create or replace function public.can_see_client(p_client uuid) returns boolean
++language sql stable security definer set search_path = '' as $$
++  select exists (
++    select 1 from public.clients c
++    where c.id = p_client and (
++      c.user_id = auth.uid()
++      or (c.agency_id = public.my_agency() and public.my_role() = 'manager')
++      or (c.agency_id = public.my_agency() and public.my_role() = 'carer' and exists (
++            select 1 from public.visits v where v.client_id = c.id and v.carer_id = auth.uid()))
++    ))
++$$;
++
++create function public.can_enter_home(p_client uuid) returns boolean
++language sql stable security definer set search_path = '' as $$
++  select public.can_see_client(p_client) and (
++    public.my_role() <> 'carer'
++    or exists (
++      select 1 from public.visits v
++      where v.client_id = p_client and v.carer_id = auth.uid()
++        and v.starts_at > now() - interval '14 days'))
++$$;
++
++drop policy "people who visit this home read its access details" on public.client_access;
++create policy "people who visit this home now read its access details" on public.client_access
++  for select to authenticated using (public.can_enter_home(client_id));

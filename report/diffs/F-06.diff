@@ -1,9 +1,3 @@
-commit 8f93d2bfb11e7d31220efa714c32327147920748
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:35 2027 +0000
-
-    Fix F-06: long invite codes made on the server, 48 hour expiry, five tries per quarter hour
-
 diff --git a/src/lib/api.ts b/src/lib/api.ts
 index ce4daf8..a1f835d 100644
 --- a/src/lib/api.ts

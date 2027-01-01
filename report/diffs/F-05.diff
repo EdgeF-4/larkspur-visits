@@ -1,12 +1,6 @@
-commit eadb4ed343019133502f952a03965e2de784a341
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:34 2027 +0000
-
-    Fix F-05: scope clients, visits and notes to the agency and the people involved
-
 diff --git a/supabase/migrations/20260102000002_fix_f05_agency_scope.sql b/supabase/migrations/20260102000002_fix_f05_agency_scope.sql
 new file mode 100644
-index 0000000..e7f96da
+index 0000000..e33b6ba
 --- /dev/null
 +++ b/supabase/migrations/20260102000002_fix_f05_agency_scope.sql
 @@ -0,0 +1,30 @@

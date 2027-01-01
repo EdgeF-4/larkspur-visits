@@ -1,9 +1,3 @@
-commit 750e6fbee0a64ea87630860ec70bea4184029edf
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:35 2027 +0000
-
-    Fix F-03: private photo storage with short-lived signed links
-
 diff --git a/src/lib/api.ts b/src/lib/api.ts
 index 939a787..ce4daf8 100644
 --- a/src/lib/api.ts
@@ -31,7 +25,7 @@ index 939a787..ce4daf8 100644
  export async function addNote(visitId: string, body: string, photo?: { data: ArrayBuffer | Blob; type: string }) {
 diff --git a/supabase/migrations/20260102000003_fix_f03_private_photos.sql b/supabase/migrations/20260102000003_fix_f03_private_photos.sql
 new file mode 100644
-index 0000000..c13f792
+index 0000000..6acde19
 --- /dev/null
 +++ b/supabase/migrations/20260102000003_fix_f03_private_photos.sql
 @@ -0,0 +1,21 @@

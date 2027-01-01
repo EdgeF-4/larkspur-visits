@@ -1,15 +1,9 @@
-commit 80b6bfc6d2492d3a872308af612ac3812df15f8f
-Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
-Date:   Fri Jan 1 05:44:35 2027 +0000
-
-    Fix F-17: no Android backup, and drop permissions the app does not use
-
 diff --git a/app.json b/app.json
-index a3f5061..fcba0c3 100644
+index 151944a..35e4bfb 100644
 --- a/app.json
 +++ b/app.json
 @@ -9,7 +9,14 @@
-     "backgroundColor": "#10131A",
+     "backgroundColor": "#231a1c",
      "android": {
        "package": "com.example.larkspurvisits",
 -      "versionCode": 1

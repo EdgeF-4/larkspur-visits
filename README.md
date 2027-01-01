@@ -81,15 +81,16 @@ here is typed twice.
 | F-12 | Medium | 4.3 | A manager can switch on the paid plan without paying |
 | F-13 | Medium | 4.3 | A client family account can list every staff member in the agency |
 | F-14 | Medium | 4.3 | A care note can be saved with a false date or another visit's photo |
+| F-15 | Medium | 4.2 | Signing out removes the session but not what it fetched. Door codes, contacts, care notes and photos stay readable in the app's cache for whoever holds the phone and can get past its lock. |
 | F-16 | Low | 3.1 | The Android app allows unencrypted traffic |
 | F-17 | Low | 2.0 | Android backup is on and the app asks for permissions it does not use |
 
-All 16: **OPEN** on `vulnerable`, **CLOSED** on `fixed` (12 were
-planted for this exercise; a second review of the fixed build found 4
+All 17: **OPEN** on `vulnerable`, **CLOSED** on `fixed` (12 were
+planted for this exercise; a second pass over the fixed build found 5
 more, real ones that were never planted, also present on `vulnerable`), measured
 by `npm run retest` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
 evidence/retest-summary.txt; the F-04 row there also explains a first fix that
-was incomplete, caught by a second reviewer, and closed by a second fix). Normal
+was incomplete, caught in the second pass, and closed by a second fix). Normal
 user journeys pass on both tags (evidence/normal-vulnerable.txt,
 evidence/normal-fixed.txt). Also checked, same method, and found fine: The anon key and the project URL are inside the app; A user can write to their own profile row; The main activity is exported in the Android manifest; Math.random appears in the app’s network code
 (see REPORT.pdf, "Looks wrong, is fine").
