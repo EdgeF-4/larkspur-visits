@@ -78,12 +78,14 @@ export async function listNotes(visitId: string): Promise<Note[]> {
     .eq('visit_id', visitId)
     .order('created_at');
   if (error) throw error;
-  return data.map((n) => ({
-    ...n,
-    photo_url: n.photo_path
-      ? supabase.storage.from('visit-photos').getPublicUrl(n.photo_path).data.publicUrl
-      : null,
-  }));
+  // Photo links are signed for this user and stop working after five minutes.
+  return Promise.all(
+    data.map(async (n) => {
+      if (!n.photo_path) return { ...n, photo_url: null };
+      const signed = await supabase.storage.from('visit-photos').createSignedUrl(n.photo_path, 300);
+      return { ...n, photo_url: signed.data?.signedUrl ?? null };
+    }),
+  );
 }
 
 export async function addNote(visitId: string, body: string, photo?: { data: ArrayBuffer | Blob; type: string }) {
