@@ -1,0 +1,24 @@
+The fixed build before the last round of fixes, APK 559256cbad74e623. A photo is chosen from the phone on the visit
+screen, then the carer signs out.
+
+app: ['Visit', 'Lunch eaten, tablets taken. Small bruise on left arm. Photo added.', 'What happened on this visit', 'Photo attached', 'Save note', 'Mark visit done']
+##### after choosing a photo (before)
+$ adb shell ls -la /data/data/com.example.larkspurvisits/cache/ImagePicker
+total 28
+drwx--S--- 2 u0_a139 u0_a139_cache 4096 2027-01-01 10:36 .
+drwxrws--x 4 u0_a139 u0_a139_cache 4096 2027-01-01 10:36 ..
+-rw------- 1 u0_a139 u0_a139_cache 4555 2027-01-01 10:36 f1554108-87e7-4a08-aebd-d304b0434baa.jpeg
+files that start with a JPEG header:
+/data/data/com.example.larkspurvisits/cache/ImagePicker/f1554108-87e7-4a08-aebd-d304b0434baa.jpeg
+(end)
+##### after signing out (before)
+$ adb shell ls -la /data/data/com.example.larkspurvisits/cache/ImagePicker
+total 28
+drwx--S--- 2 u0_a139 u0_a139_cache 4096 2027-01-01 10:36 .
+drwxrws--x 4 u0_a139 u0_a139_cache 4096 2027-01-01 10:36 ..
+-rw------- 1 u0_a139 u0_a139_cache 4555 2027-01-01 10:36 f1554108-87e7-4a08-aebd-d304b0434baa.jpeg
+files that start with a JPEG header:
+/data/data/com.example.larkspurvisits/cache/ImagePicker/f1554108-87e7-4a08-aebd-d304b0434baa.jpeg
+(end)
+door code, contact, address or note text in any file:
+(end)

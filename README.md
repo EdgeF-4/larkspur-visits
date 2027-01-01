@@ -93,9 +93,10 @@ planted for this exercise. The rest are real: a second pass over the fixed build
 `vulnerable`), measured
 by `npm run retest` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
 evidence/retest-summary.txt; the F-04 row there also explains a first fix that
-was incomplete, caught in the second pass, and closed by a second fix). Normal
+was incomplete, caught in the second pass, and closed by a second fix; a final
+review found two more incomplete fixes, F-05 and F-15, closed the same way). Normal
 user journeys pass on both tags (evidence/normal-vulnerable.txt,
-evidence/normal-fixed.txt). Also checked, same method, and found fine: The anon key and the project URL are inside the app; A user can write to their own profile row; The main activity is exported in the Android manifest; Math.random appears in the app’s network code
+evidence/normal-fixed.txt). Also checked, same method, and found fine: The anon key and the project URL are inside the app; A user can write to their own profile row; Two components are exported in the Android manifest; Math.random appears in the app’s network code
 (see REPORT.pdf, "Looks wrong, is fine").
 <!-- findings-table:end -->
 

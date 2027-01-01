@@ -157,9 +157,11 @@ const DEVICE = [
   ['F-08', 'Login session in the app\'s files', 'Readable', 'Encrypted'],
   ['F-09', 'A link from outside', 'Marked the visit done and opened the page', 'Did neither'],
   ['F-11', 'Tokens in the device log', 'Yes', 'None'],
-  ['F-15', 'Door code, note and photo on disk after signing out', 'Still there, before its fix', 'Gone'],
-  ['F-16', 'Plain HTTP', 'Used', 'Refused by Android'],
+  ['F-15', 'Door code, note and photo on disk after signing out', 'Not run on its own', 'Gone. Found here, before its fix'],
+  ['F-15', 'The photo picker\'s copy of an attached photo', 'Not run on its own', 'Gone. Found here, before its fix'],
+  ['F-16', 'Plain HTTP', 'Allowed', 'Refused by Android'],
   ['F-17', 'Android backup', 'Allowed', 'Refused'],
+  ['', 'Screenshot of the door code screen', 'Not blocked, by reading the code', 'Blocked'],
 ];
 
 const report = h`
@@ -174,7 +176,7 @@ ${street}
 ${stranger}</section>
 <div class="text">
 <p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All ${total} findings are fixed, and the same attacks now fail.</p>
-<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes in the version already called fixed. A second pass found ${extra - 1}, and running the app on an Android emulator showed the last.</p>
+<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes in the version already called fixed. A second pass found ${extra - 1}, and running the app on an Android emulator showed the last. A final review then found two of the fixes incomplete, F-05 and F-15. Both are closed and tested here.</p>
 ${list(ranked)}
 
 <table class="about"><tbody>
@@ -196,8 +198,8 @@ ${list(ranked)}
 
 <h2>How it was tested</h2>
 <p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. ${Journeys} everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
-<p>The app was tested three ways. Its JavaScript bundle and Android project were read. Its own modules were run in Node, with stand-ins for the phone's storage and log, so those attacks can be repeated in minutes. And both builds were installed and used on an Android emulator.</p>
-<p>As a last check, each fix was taken out again on its own. Each time, exactly that one finding came back.</p>
+<p>The app was tested three ways. Its JavaScript bundle and Android project were read. Its own modules were run in Node, with stand-ins for the phone's storage and log, so those attacks can be repeated in minutes. And both builds were installed and used on an Android emulator. That also caught an ordinary bug the Node run could not see: sending a photo from the phone failed. It works in the fixed build.</p>
+<p>As a last check, each fix was taken out again on its own, or for four of them the old access was put back. Each time, exactly that one finding came back.</p>
 
 <h2 class="newpage">Findings</h2>
 <p>Most severe first. Each one shows the request, the answer before and after the fix, and the lines that changed. Long answers are cut, and error answers are shown as status and message; the full ones are in <span class="mono">evidence/</span>. All keys belong to a local test stack.</p>
@@ -206,11 +208,14 @@ ${join(ranked.map(finding))}
 <div class="keep device"><h2>On the installed app</h2>
 <div><img class="phone" src="img/device/visits.webp" alt="The fixed app running on an Android emulator, showing two visits"><div>
 <p>Both builds, compiled and installed on an Android 11 emulator with root access.</p>
-<table><thead><tr><th>Check</th><th>First build</th><th>Fixed build</th></tr></thead><tbody>${join(DEVICE.map(([id, what, was, is]) => h`<tr><td><span class="mono">${id}</span> ${what}</td><td class="open">${was}</td><td class="closed">${is}</td></tr>`))}</tbody></table>
-<p class="dim">F-15 was still open in the build first called fixed, and that is the build it was found and measured on. The logs, and what this run does not cover, are in <span class="mono">evidence/device/</span>.</p></div></div></div>
+<table><thead><tr><th>Check</th><th>First build</th><th>Fixed build</th></tr></thead><tbody>${join(DEVICE.map(([id, what, was, is]) => h`<tr><td><span class="mono">${id}</span>${id ? ' ' : ''}${what}</td><td class="open">${was}</td><td class="closed">${is}</td></tr>`))}</tbody></table>
+<p class="dim">The fixed column is the app code this report calls fixed, built and run again after the last change to it. F-15 was found and measured on the earlier build that was first called fixed. The first build was not searched for it. The logs, and what this run does not cover, are in <span class="mono">evidence/device/</span>.</p></div></div></div>
 
 <div class="keep"><h2>Looks wrong, is fine</h2>
 ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
+
+<div class="keep"><h2>Run it again</h2>
+<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on ${date}.</p></div>
 
 <h2 class="newpage">${MASVS_VERSION}, all 24 controls</h2>
 <p class="dim">Wording from github.com/OWASP/masvs, release v2.1.0. "Missing" means the app has no such feature.</p>
@@ -224,9 +229,6 @@ ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
 <li>Native libraries: a scan that reads Gradle packages. Only <span class="mono">npm audit</span> ran, and its 3 moderate warnings are in a build tool that does not ship.</li>
 <li>Load, and Supabase's own code. Both were left out on purpose.</li>
 </ul></div>
-
-<div class="keep"><h2>Run it again</h2>
-<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on ${date}.</p></div>
 </div></main>${script}`;
 fs.writeFileSync(path.join(REPORT, 'REPORT.html'), page('Larkspur Visits: mobile app security assessment', report));
 
@@ -243,7 +245,7 @@ const writeup = h`
 <li>Took the Android bundle apart, and found the master database key inside it.</li>
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
 <li>Fixed each flaw, then ran the same attacks again. ${Journeys} everyday journeys still pass.</li>
-<li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
+<li>Undid each fix, one at a time. Only its own flaw came back, so each one is needed.</li>
 <li>Attacked the fixed version in a second pass, started without the notes of the first. That found ${extra - 1} more real flaws and one fix that was only half a fix.</li>
 <li>Installed both builds on an Android emulator. Door codes were still on the device after signing out. That is closed too.</li>
 </ul>

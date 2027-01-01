@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01T10:05:40.198Z",
-  "version": "fixed (e7f3064)",
+  "date": "2027-01-01T11:10:40.846Z",
+  "version": "fixed (6b3bf80)",
   "results": [
     {
       "id": "F-01",
@@ -118,6 +118,14 @@
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
           "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes on a visit of another agency  (the client's family, who is a carer elsewhere)",
+          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for table \\\"visit_notes\\\"\"}"
+        },
+        {
+          "request": "POST /storage/v1/object/visit-photos/<that visit>/...  (same person)",
+          "response": "400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"new row violates row-level security ..."
         }
       ]
     },
@@ -232,7 +240,7 @@
       "proof": [
         {
           "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
-          "response": "201 [{\"id\":\"a8c80a0e-6da9-4d18-b216-3ab0939d3542\",\"created_at\":\"2027-01-01T10:05:39.908742+00:00\",\"photo_path\":null}]"
+          "response": "201 [{\"id\":\"614faffb-7447-4f3d-bfa4-c056004fc090\",\"created_at\":\"2027-01-01T11:10:40.574717+00:00\",\"photo_path\":null}]"
         },
         {
           "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
@@ -252,6 +260,10 @@
         {
           "request": "how the visit screen shows a photo",
           "response": "fetches it with no-store and shows it from memory"
+        },
+        {
+          "request": "what happens to the photo picker's own copy of a photo",
+          "response": "deleted as soon as the photo is read"
         }
       ]
     },
@@ -305,7 +317,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 269,
+    "guessesPerSecond": 300,
     "answered": 5,
     "tries": 300,
     "codeBits": 60

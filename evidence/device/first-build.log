@@ -1,0 +1,34 @@
+Success
+Status: ok
+True
+SHOT vulnerable-01-sign-in.png bytes=45974 640x1280 distinct_colours=273 top_colour=#231a1c(76%) black=0%
+  OCR: 9:59 8 O 7 / Sign in / Your visits, in your / pocket / Email / Password / | have an invite code
+  UI: Sign in | Your visits, in your pocket | Email | Password | Sign in | I have an invite code
+True
+SHOT vulnerable-02-visits.png bytes=68975 640x1280 distinct_colours=434 top_colour=#231a1c(67%) black=0%
+  OCR: 10:01 (0°) GA / Larkspur Visits / 2 visits this month / Carer Quill, Pennywort Care / Fri 9:00 AM, planned / Mrs. Adeyemi / 14 Alder Row, Flat 2 / Fri 1:00 PM, planned / Mr. Holloway / 3 Quarry Lane / Sign out
+  UI: Larkspur Visits | 2 visits this month | Carer Quill, Pennywort Care | 14 | Fri 9:00 AM, planned | Mrs. Adeyemi | 14 Alder Row, Flat 2 | 3 | Fri 1:00 PM, planned | Mr. Holloway | 3 Quarry Lane | Sign out
+
+### 1) session token in plain AsyncStorage (no Keystore)
+run-as: package not debuggable: com.example.larkspurvisits
+csb-127-auth-token{"access_token":"eyJhbGci...(cut)
+access_token JWT present in that file: 0
+
+### 2) tokens and health data written to logcat
+lines: 2
+"access_token":"eyJhbGci...(cut)
+0
+
+### 3) visit photo readable with no sign-in (public bucket, predictable path)
+400
+
+### 4) deep link marks a visit done and opens an outside page, no confirmation
+before: [{"status":"planned"}]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+Activity: com.example.larkspurvisits/.MainActivity
+after: [{"status":"done"}]
+outside page hit: 0
+SHOT vulnerable-03-after-deeplink.png bytes=23030 640x1280 distinct_colours=233 top_colour=#f1f1f1(4%) black=3%
+  OCR: 10:01 8 @ VL / WebView Browser Tester
+  UI: WebView Browser Tester 83.0.4103.120 | http://127.0.0.1:56080/phish-page

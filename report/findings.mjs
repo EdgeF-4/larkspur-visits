@@ -30,7 +30,7 @@ export const FINDINGS = [
     plain: "Any carer, family member or new signup can read every agency's clients and visit notes, and can point a visit at another agency's client.",
     masvs: ['MASVS-AUTH-1'],
     api: 'API1:2023 Broken Object Level Authorization',
-    effort: 'One migration: scope the read policies to the agency and the people on a visit, and stop plain clients from writing to visits.',
+    effort: 'Two migrations: scope every policy to the agency and the people on a visit, for reading first and then for writing.',
     diff: 'F-05',
   },
   {
@@ -135,7 +135,7 @@ export const FINDINGS = [
     plain: "A carer keeps a client's door code and emergency contact for good, even when the last visit was more than a year ago.",
     masvs: ['MASVS-AUTH-1'],
     api: 'API1:2023 Broken Object Level Authorization',
-    effort: 'One migration: a carer\u2019s access is scoped to a visit that is still upcoming, or finished in the last 14 days.',
+    effort: 'Two migrations: a carer\u2019s access is scoped to a visit that is still upcoming, or finished in the last 14 days.',
     diff: 'F-07',
   },
   {
@@ -164,7 +164,7 @@ export const FINDINGS = [
     cvss: 'CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N',
     plain: "Signing out removes the session but not what it fetched. Door codes, contacts, care notes and photos stay readable in the app's cache for whoever holds the phone and can get past its lock.",
     masvs: ['MASVS-STORAGE-1', 'MASVS-STORAGE-2'],
-    effort: 'Two small changes: tell Android not to store the replies, and load photos without its image cache.',
+    effort: 'Three small changes: tell Android not to store the replies, load photos without its image cache, and delete the copy the photo picker makes.',
     diff: 'F-15',
   },
 ];
@@ -182,8 +182,8 @@ export const FINE = [
   },
   {
     id: 'C-3',
-    title: 'The main activity is exported in the Android manifest',
-    note: 'Needed for the launcher icon and the larkspur:// deep link to work at all; it takes no data from the intent that is not validated (see F-09).',
+    title: 'Two components are exported in the Android manifest',
+    note: 'The main activity has to be, for the launcher icon and the larkspur:// link, and it takes no data from the link that is not validated (see F-09). The other is a receiver from an Android library, which only callers holding the system DUMP permission can reach.',
   },
   {
     id: 'C-4',

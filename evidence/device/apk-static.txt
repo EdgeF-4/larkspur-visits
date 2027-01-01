@@ -1,4 +1,17 @@
-== fixed.apk
+== fixed, final version (the app code tagged `fixed`)
+bytes=30087724
+06133ceed2b0e32f
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.DETECT_SCREEN_CAPTURE'
+uses-permission: name='com.example.larkspurvisits.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+A: android:allowBackup=false
+A: android:usesCleartextTraffic=false
+activity com.example.larkspurvisits.MainActivity: exported=true
+receiver androidx.profileinstaller.ProfileInstallReceiver: exported=true, permission=android.permission.DUMP
+service_role_key_in_bundle=0
+== an earlier fixed build
 bytes=30655990
 affbf358f94532f9
 package: name='com.example.larkspurvisits' versionCode='1' versionName='1.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'

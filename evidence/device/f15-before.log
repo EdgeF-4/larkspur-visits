@@ -1,0 +1,46 @@
+Success
+Status: ok
+True
+SHOT before-fix-01-sign-in.png bytes=44273 640x1280 distinct_colours=319 top_colour=#10131a(89%) black=0%
+  OCR: 9:48 (0°) 7 / Sign in / Your visits, in your / pocket / Email / Password / | have an invite code
+  UI: Sign in | Your visits, in your pocket | Email | Password | Sign in | I have an invite code
+True
+SHOT before-fix-02-visits.png bytes=51041 640x1280 distinct_colours=383 top_colour=#10131a(74%) black=0%
+  OCR: 9:49 1 O VA / Larkspur Visits / PENNYWORT CARE / Carer Quill / Mrs. Adeyemi / FRI 9:00 AM - PLANNED / Mr. Holloway / FRI 1:00 PM - PLANNED / Sign out
+  UI: Larkspur Visits | PENNYWORT CARE | Carer Quill | Mrs. Adeyemi | FRI 9:00 AM · PLANNED | Mr. Holloway | FRI 1:00 PM · PLANNED | Sign out
+True
+SHOT before-fix-03-visit.png bytes=83805 640x1280 distinct_colours=747 top_colour=#10131a(50%) black=0%
+  OCR: 9:50 8 O 7 / € Visit / Mrs. Adeyemi / 14 Alder Row, Flat 2 / GETTING IN / Door code 4071# / Daughter, 555-0142 / NOTES / Lunch eaten, tablets taken. Small / bruise on left arm. Photo added. / What happened on this visit
+  UI: Visit | Mrs. Adeyemi | 14 Alder Row, Flat 2 | GETTING IN | Door code 4071# | Daughter, 555-0142 | NOTES | Lunch eaten, tablets taken. Small bruise on left arm. Photo added. | What happened on this visit
+True
+True
+SHOT before-fix-05-signed-out.png bytes=43928 640x1280 distinct_colours=317 top_colour=#10131a(89%) black=0%
+  OCR: 9:51 (0°) 7 / Sign in / Your visits, in your / pocket / Email / Password / | have an invite code
+  UI: Sign in | Your visits, in your pocket | Email | Password | Sign in | I have an invite code
+
+##### AFTER SIGN OUT (before-fix, fixed.apk)
+$ adb shell "grep -raobE '4071#|Small bruise|555-0142|Alder Row' /data/data/com.example.larkspurvisits"
+/data/data/com.example.larkspurvisits/cache/http-cache/b580a3124cea655cdde3121166dc1ece.1:177:Alder Row
+/data/data/com.example.larkspurvisits/cache/http-cache/bf5e4ebf9811c8a87ac70df3080fb4b2.1:176:Alder Row
+/data/data/com.example.larkspurvisits/cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1:15:4071#
+/data/data/com.example.larkspurvisits/cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1:65:555-0142
+/data/data/com.example.larkspurvisits/cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.1:82:Small bruise
+
+--- /data/data/com.example.larkspurvisits/cache/http-cache/b580a3124cea655cdde3121166dc1ece.1 (455 bytes) request: https://127.0.0.1:56443/rest/v1/visits?select=id%2Cstarts_at%2Cstatus%2Cclients%28id%2Cdisplay_name%2Caddress%29&order=starts_at.asc
+[{"id":"d0000000-0000-4000-8000-000000000001","starts_at":"2027-01-01T09:00:00+00:00","status":"planned","clients":{"id": "c0000000-0000-4000-8000-000000000001", "address": "14 Alder Row, Flat 2", "display_name": "Mrs. Adeyemi"}}, 
+ {"id":"d0000000-0000-4000-8000-000000000002","starts_at":"2027-01-0
+/data/data/com.example.larkspurvisits/cache/http-cache/b580a3124cea655cdde3121166dc1ece.1: 1 file pulled, 0 skipped. 0.0 MB/s (455 bytes in 0.013s)
+--- /data/data/com.example.larkspurvisits/cache/http-cache/bf5e4ebf9811c8a87ac70df3080fb4b2.1 (228 bytes) request: https://127.0.0.1:56443/rest/v1/visits?select=id%2Cstarts_at%2Cstatus%2Cclients%28id%2Cdisplay_name%2Caddress%29&id=eq.d0000000-0000-4000-8000-000000000001
+{"id":"d0000000-0000-4000-8000-000000000001","starts_at":"2027-01-01T09:00:00+00:00","status":"planned","clients":{"id": "c0000000-0000-4000-8000-000000000001", "address": "14 Alder Row, Flat 2", "display_name": "Mrs. Adeyemi"}}
+/data/data/com.example.larkspurvisits/cache/http-cache/bf5e4ebf9811c8a87ac70df3080fb4b2.1: 1 file pulled, 0 skipped. 0.1 MB/s (228 bytes in 0.002s)
+--- /data/data/com.example.larkspurvisits/cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1 (76 bytes) request: https://127.0.0.1:56443/rest/v1/client_access?select=door_code%2Ccontact_name%2Ccontact_phone&client_id=eq.c0000000-0000-4000-8000-000000000001
+[{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"}]
+/data/data/com.example.larkspurvisits/cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1: 1 file pulled, 0 skipped. 0.0 MB/s (76 bytes in 0.006s)
+--- /data/data/com.example.larkspurvisits/cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.1 (235 bytes) request: https://127.0.0.1:56443/rest/v1/visit_notes?select=id%2Cbody%2Ccreated_at%2Cphoto_path&visit_id=eq.d0000000-0000-4000-8000-000000000001&order=created_at.asc
+[{"id":"daf25649-0dc2-4505-980f-7c6e2fefddc2","body":"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.","created_at":"2027-01-01T09:35:14.185348+00:00","photo_path":"d0000000-0000-4000-8000-000000000001/photo-1.jpg"}]
+/data/data/com.example.larkspurvisits/cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.1: 1 file pulled, 0 skipped. 0.0 MB/s (235 bytes in 0.007s)
+$ adb shell "find /data/data/com.example.larkspurvisits -type f -exec sha256sum {} + | grep <sha256 of the note's photo>"
+0fb76ad7320d06cb90f1d9a043e212cd8c7b3fd09b50fe8921b778643d0acfdf  /data/data/com.example.larkspurvisits/cache/image_cache/v2.ols100.1/66.0/DoJJOq8OXqt5Q2-LHjbqmxVA3iQ.cnt
+files that start with a JPEG header:
+/data/data/com.example.larkspurvisits/cache/image_cache/v2.ols100.1/66.0/DoJJOq8OXqt5Q2-LHjbqmxVA3iQ.cnt
+(end)

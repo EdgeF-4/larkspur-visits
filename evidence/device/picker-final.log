@@ -1,0 +1,44 @@
+Success
+apk sha256 06133ceed2b0e32f
+Status: ok
+True
+True
+True
+window flags on the visit screen:
+      fl=LAYOUT_IN_SCREEN SECURE LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+bytes in a screenshot of it: 0
+bytes in a screenshot of the recent apps list: 186283
+picker:   mCurrentFocus=Window{2ce49ef u0 com.android.documentsui/com.android.documentsui.picker.PickActivity}
+app: ['Visit', 'Lunch eaten, tablets taken. Small bruise on left arm. Photo added.', 'What happened on this visit', 'Photo attached', 'Save note', 'Mark visit done']
+##### after choosing a photo (fixed)
+$ adb shell ls -la /data/data/com.example.larkspurvisits/cache/ImagePicker
+ls: /data/data/com.example.larkspurvisits/cache/ImagePicker: No such file or directory
+files that start with a JPEG header:
+(end)
+requests while saving:
+200 GET /auth/v1/user
+200 GET /rest/v1/profiles
+200 GET /rest/v1/visit_notes
+200 POST /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-1.jpg
+200 POST /storage/v1/object/visit-photos/d0000000-0000-4000-8000-000000000001/photo-2.jpg
+201 POST /rest/v1/visit_notes
+200 GET /rest/v1/visits
+200 GET /rest/v1/client_access
+200 GET /rest/v1/visit_notes
+200 POST /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-1.jpg
+200 POST /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-2.jpg
+200 GET /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-2.jpg
+200 GET /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-1.jpg
+newest note, and the newest file in storage with its size:
+Photo from the phone|d0000000-0000-4000-8000-000000000001/photo-2.jpg
+d0000000-0000-4000-8000-000000000001/photo-2.jpg|4555
+Status: ok
+True
+True
+##### after signing out (fixed)
+$ adb shell ls -la /data/data/com.example.larkspurvisits/cache/ImagePicker
+ls: /data/data/com.example.larkspurvisits/cache/ImagePicker: No such file or directory
+files that start with a JPEG header:
+(end)
+door code, contact, address or note text in any file:
+(end)

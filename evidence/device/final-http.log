@@ -1,0 +1,7 @@
+apk sha256 daa36a56663c2829
+Performing Streamed Install
+Success
+Status: ok
+True
+['Sign in', 'Your visits, in your pocket', 'carer@pennywort.example', '•••••••••••••••', 'Sign in', 'I have an invite code', 'fetch failed: java.net.UnknownServiceException: CLEARTEXT communication to 127.0.0.1 not permitted by network security policy']
+plain-http requests that reached the server: 0

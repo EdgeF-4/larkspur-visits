@@ -1,9 +1,9 @@
 # command: npx expo export --platform android  (then searched for keys and addresses)
-# date: 2027-01-01T10:04:41.075Z
+# date: 2027-01-01T11:09:42.580Z
 # version: vulnerable (1bca116)
 
-file: entry-d9492dc38ec78c9470a02cc8bd56c0db.hbc
-size: 3213204 bytes
+file: entry-20d96a88502f854b9e94eaabdfa47bee.hbc
+size: 3213215 bytes
 format: Hermes bytecode, version 99
 keys of the local stack found: 2
   role anon: eyJhbGciOiJI...[cut]

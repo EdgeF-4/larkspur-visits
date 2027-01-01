@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T10:04:38.858Z",
+  "date": "2027-01-01T11:09:40.343Z",
   "version": "vulnerable (1bca116)",
   "results": [
     {
@@ -47,11 +47,11 @@
         },
         {
           "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
-          "response": "200 [\"photo-1.jpg\"]"
+          "response": "200 [\"1798801777815.jpg\",\"photo-1.jpg\"]"
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"824288f9-f6c9-424c-b018-4dfd60a99f9c\",\"version\":\"c9696da7-cfcb-48b2-9ed9-6ddb044c028f\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"4053f1e0-f9b3-4de2-becf-f1d7ae0274ee\",\"version\":\"64616054-6660-497c-9971-95062bc03c46\"}"
         }
       ]
     },
@@ -93,7 +93,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2437f\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"87a55e8f-9168-4ab9-a988-63241cabdad2\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"87a55e8f-9168-4ab9-a988-63241cab..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
@@ -105,7 +105,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2437f\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"87a55e8f-9168-4ab9-a988-63241cabdad2\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"87a55e8f-9168-4ab9-a988-63241cab..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
@@ -113,11 +113,19 @@
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"37f4e922-1fb4-42bb-8fca-ac0aa013d748\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"9c3bceaa-1a26-4f37-9559-4307804d7a17\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
           "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"},{\"display_name\":\"Ms. Varga\",\"address\":\"27 Tanner Street\"}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes on a visit of another agency  (the client's family, who is a carer elsewhere)",
+          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"new row violates row-level security policy for table \\\"visit_notes\\\"\"}"
+        },
+        {
+          "request": "POST /storage/v1/object/visit-photos/<that visit>/...  (same person)",
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/1798801777815.jpg\",\"Id\":\"3329b07..."
         }
       ]
     },
@@ -232,11 +240,11 @@
       "proof": [
         {
           "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
-          "response": "201 [{\"id\":\"a85ab3cb-5afb-40d6-8779-3a4804398b96\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
+          "response": "201 [{\"id\":\"b5721446-9d03-4e40-bf81-00690cbc5f30\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
         },
         {
           "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
-          "response": "201 [{\"id\":\"4817f396-0c30-4994-9387-f472759e378c\",\"created_at\":\"2027-01-01T10:04:38.516113+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
+          "response": "201 [{\"id\":\"122e4240-3a6b-4802-949f-abf990536be3\",\"created_at\":\"2027-01-01T11:09:39.980364+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
         }
       ]
     },
@@ -252,6 +260,10 @@
         {
           "request": "how the visit screen shows a photo",
           "response": "hands the web address to the image loader, which keeps a copy on disk"
+        },
+        {
+          "request": "what happens to the photo picker's own copy of a photo",
+          "response": "stays in the app's cache folder"
         }
       ]
     },
@@ -305,7 +317,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 296,
+    "guessesPerSecond": 263,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+Status: ok
+True
+SHOT fixed-http-06-cleartext-refused.png bytes=81346 640x1280 distinct_colours=362 top_colour=#10131a(86%) black=0%
+  OCR: 9:44 (1°) 7) / Sign in / Your visits, in your / pocket / carer@pennywort.example / | have an invite code / fetch failed: / java.net.UnknownServiceException: / CLEARTEXT communication to / 127.0.0.1 not permitted by network / security policy
+  UI: Sign in | Your visits, in your pocket | carer@pennywort.example | ••••••••••••••• | Sign in | I have an invite code | fetch failed: java.net.UnknownServiceException: CLEARTEXT communication to 127.0.0.1 not permitted by network security policy
+plain-http requests that reached the server: 0

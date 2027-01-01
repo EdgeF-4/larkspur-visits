@@ -1,6 +1,6 @@
 # command: npm run retest  (normal step)
-# date: 2027-01-01T10:05:42.423Z
-# version: fixed (e7f3064)
+# date: 2027-01-01T11:10:43.051Z
+# version: fixed (6b3bf80)
 
 PASS  Manager sees the agency visits and a door code  (2 visits, door code shown)
 PASS  Carer opens a visit, adds a note with a photo, marks it done  (note saved, photo loads, visit done)

@@ -14,13 +14,13 @@ export const EXCERPTS = {
 +revoke all on public.client_access from anon;
 +create policy "people who visit this home read its access details" on public.client_access
 +  for select to authenticated using (public.can_see_client(client_id));` },
-  'F-05': { show: [0, 6], file: 'supabase/migrations/20260102000002_fix_f05_agency_scope.sql', lines: `
+  'F-05': { show: [0, 6, 8], file: 'supabase/migrations/20260102000002_fix_f05_agency_scope.sql', lines: `
 +drop policy "signed in users read clients" on public.clients;
 +create policy "involved people read clients" on public.clients
 +  for select to authenticated using (public.can_see_client(id));
 ...
 +revoke insert, update, delete on public.visits from anon, authenticated;
-+grant update (status) on public.visits to authenticated;`, more: 'Visits and notes get the same treatment.' },
++grant update (status) on public.visits to authenticated;`, more: 'Visits and notes get the same treatment. This fix was incomplete until the last review: it let in everyone who may see a visit, so a client\'s relative who works as a carer at another agency could write notes on it. The third request above shows that. A second migration now checks the agency before anything is written.' },
   'F-04': { show: [0, 2], file: 'supabase/functions/visit-export/index.ts', lines: `
 -  const { userId, month } = await req.json();
 +  const userId = (await who.json()).id;
@@ -64,7 +64,7 @@ export const EXCERPTS = {
 +      "allowBackup": false,
 +      "blockedPermissions": [
 +        "android.permission.RECORD_AUDIO",
-+        "android.permission.SYSTEM_ALERT_WINDOW",` },
++        "android.permission.SYSTEM_ALERT_WINDOW",`, more: 'This is the app\'s own manifest. The installed app shows what the libraries add on top: fingerprint access, which is now blocked too, and a permission to notice screenshots, which comes with the library that prevents them.' },
   'F-13': { show: [0], file: 'supabase/migrations/20260103000001_fix_f13_profiles_scope.sql', lines: `
 +    id = auth.uid()
 +    or (agency_id = public.my_agency() and public.my_role() in ('manager', 'carer'))` },
@@ -78,8 +78,8 @@ export const EXCERPTS = {
 +  new.created_at := now();
 +  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then
 +    raise exception 'a note''s photo must belong to its own visit';` },
-  'F-15': { show: [0, 1], file: 'src/lib/supabase.ts', lines: `
-+  global: { headers: { 'Cache-Control': 'no-store' } },`, more: 'Reading the code did not show this one. The fixed app was built, installed on an Android emulator, used and signed out of. Then its files were searched: the door code, the contact, the note and its photo were all still in the cache folders. After the fix the same search finds nothing. Reading those files takes root, so this is about a lost or seized phone, not about other apps.' },
+  'F-15': { show: [0, 1, 2], file: 'src/lib/supabase.ts', lines: `
++  global: { headers: { 'Cache-Control': 'no-store' } },`, more: 'Reading the code did not show this one. The fixed app was built, installed on an Android emulator, used and signed out of. Then its files were searched: the door code, the contact, the note and its photo were all still in the cache folders. After the fix the same search finds nothing. The last review then found one more copy: the photo picker keeps its own of every photo a carer attaches. That is now deleted as soon as it is read, and checked on the emulator too. Reading those files takes root, so this is about a lost or seized phone, not about other apps.' },
   'F-10': { show: [0, 1], file: 'supabase/config.toml', lines: `
 +minimum_password_length = 10
 +password_requirements = "lower_upper_letters_digits"

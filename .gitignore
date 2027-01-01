@@ -10,3 +10,4 @@ supabase/.temp/
 supabase/.branches/
 expo-env.d.ts
 __pycache__/
+!evidence/**/*.log

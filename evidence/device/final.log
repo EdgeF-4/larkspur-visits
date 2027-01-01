@@ -1,0 +1,108 @@
+
+=== [11:14:31] install
+Performing Streamed Install
+Success
+
+=== [11:15:04] launch
+Status: ok
+TotalTime: 4831
+True
+['Sign in', 'Your visits, in your pocket', 'Email', 'Password', 'Sign in', 'I have an invite code']
+
+=== [11:15:28] sign-in
+True
+['Larkspur Visits', '2 visits this month', 'Carer Quill, Pennywort Care', '14', 'Fri 9:00 AM, planned', 'Mrs. Adeyemi', '14 Alder Row, Flat 2', '3', 'Fri 1:00 PM, planned', 'Mr. Holloway', '3 Quarry Lane', 'Sign out']
+
+=== [11:17:04] requests seen by the local API
+      2 https GET /auth/v1/user
+      1 https GET /rest/v1/agencies
+      2 https GET /rest/v1/profiles
+      1 https GET /rest/v1/visits
+      1 https POST /auth/v1/token
+      6 reply 200 GET
+      1 reply 200 POST
+
+=== [11:17:04] open visit
+True
+(no screenshot: the app blocks it)
+['Visit', '14', 'Mrs. Adeyemi', '14 Alder Row, Flat 2', 'Getting in', '4', '0', '7', '1', '#', 'Daughter, 555-0142', 'Notes', 'Lunch eaten, tablets taken. Small bruise on left arm. Photo added.']
+
+=== [11:17:44] window flags (FLAG_SECURE)
+      fl=LAYOUT_IN_SCREEN SECURE LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+      pfl=FORCE_DRAW_STATUS_BAR_BACKGROUND FIT_INSETS_CONTROLLED
+
+=== [11:17:45] app private storage (root shell)
+./cache/http-cache/journal
+./shared_prefs/expo.modules.kotlin.PersistentDataManager.xml
+./shared_prefs/WebViewChromiumPrefs.xml
+./shared_prefs/SecureStore.xml
+./shared_prefs/com.example.larkspurvisits_preferences.xml
+./files/profileinstaller_profileWrittenFor_lastUpdateTime.dat
+./databases/RKStorage
+./databases/RKStorage-journal
+./app_webview/variations_seed_new
+./app_webview/variations_stamp
+./app_webview/Default/Cookies
+./app_webview/Default/Cookies-journal
+
+=== [11:17:46] files holding access_token / refresh_token in clear
+none
+
+=== [11:17:46] JWT-shaped strings in clear
+0
+
+=== [11:17:47] door code / note text in app storage
+none
+
+=== [11:17:47] SecureStore.xml (entry names, value starts)
+name="key_v1-sb-127-auth-token.0">{&quot;ct&quot;:&quot;Gbj6ahQm5Iv2XGDV2qfTJEvmzWkY
+name="key_v1-sb-127-auth-token.1">{&quot;ct&quot;:&quot;7xIpFRxfe7IdHU6tZKShzmqVf3To
+name="key_v1-sb-127-auth-token.2">{&quot;ct&quot;:&quot;4iiUJarCwDwDxWsVqaRGngKT\/Ap
+name="key_v1-sb-127-auth-token.3">{&quot;ct&quot;:&quot;ny+yIZa\/pZZ1bDrMD5xz1ACOUGu
+name="key_v1-sb-127-auth-token.count">{&quot;ct&quot;:&quot;yCvh29YJ334lPMTkA\/J7RuI=&qu
+
+=== [11:17:48] run-as on the release build
+run-as: package not debuggable: com.example.larkspurvisits
+
+=== [11:17:48] logcat
+logcat lines containing "access_token": 0
+logcat lines containing "refresh_token": 0
+logcat lines containing 4071#: 0
+logcat lines containing 9925#: 0
+logcat lines containing Alder Row: 0
+logcat lines containing carer@pennywort: 0
+app JS log lines: 1
+01-01 11:15:13.737  5803  5831 I ReactNativeJS: Running "main"
+
+=== [11:17:51] deep link: larkspur://visit/<visit2>?action=complete&next=<outside page>
+visit2 before: [{"status":"planned"}]
+Status: ok
+Activity: com.example.larkspurvisits/.MainActivity
+visit2 after: [{"status":"planned"}]
+outside page requests: 0
+  mCurrentFocus=Window{bee08a6 u0 com.example.larkspurvisits/com.example.larkspurvisits.MainActivity}
+['Visit', '3', 'Mr. Holloway', '3 Quarry Lane', 'Getting in', '9', '9', '2', '5', '#', 'Neighbor at no. 5, 555-0177', 'Notes', 'What happened on this visit', 'Add a photo', 'Save note']
+
+=== [11:18:26] backup (bmgr, local transport)
+Backup Manager now enabled
+Selected transport com.android.localtransport/.LocalTransport (formerly com.android.localtransport/.LocalTransport)
+Running incremental backup for 1 requested packages.
+Package com.example.larkspurvisits with result: Backup is not allowed
+Backup finished with result: Success
+
+=== [11:18:40] permissions on device
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.VIBRATE
+      android.permission.DETECT_SCREEN_CAPTURE
+      com.example.larkspurvisits.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    install permissions:
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+
+=== [11:18:41] exported components
+1 activities found:
+  Activity #0:
+    priority=0 preferredOrder=0 match=0x208000 specificIndex=-1 isDefault=true
+    com.example.larkspurvisits/.MainActivity
+
+=== [11:18:42] done

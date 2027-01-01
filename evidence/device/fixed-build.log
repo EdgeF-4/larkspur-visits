@@ -1,0 +1,129 @@
+
+=== [09:35:14] install
+Performing Streamed Install
+Success
+
+=== [09:35:46] launch
+Status: ok
+TotalTime: 4961
+True
+SHOT fixed-01-sign-in.png bytes=44452 640x1280 distinct_colours=326 top_colour=#10131a(89%) black=0%
+  OCR: 9:36 (0°) 7 / Sign in / Your visits, in your / pocket / Email / Password / | have an invite code
+  UI: Sign in | Your visits, in your pocket | Email | Password | Sign in | I have an invite code
+
+=== [09:36:12] sign-in
+True
+SHOT fixed-02-visits.png bytes=51657 640x1280 distinct_colours=383 top_colour=#10131a(74%) black=0%
+  OCR: 9:37 1 O VA / Larkspur Visits / PENNYWORT CARE / Carer Quill / Mrs. Adeyemi / FRI 9:00 AM - PLANNED / Mr. Holloway / FRI 1:00 PM - PLANNED / Sign out
+  UI: Larkspur Visits | PENNYWORT CARE | Carer Quill | Mrs. Adeyemi | FRI 9:00 AM · PLANNED | Mr. Holloway | FRI 1:00 PM · PLANNED | Sign out
+
+=== [09:37:38] requests seen by the local API
+      2 https GET /auth/v1/user
+      1 https GET /rest/v1/agencies
+      2 https GET /rest/v1/profiles
+      1 https GET /rest/v1/visits
+      1 https POST /auth/v1/token
+
+=== [09:37:38] open visit
+True
+SHOT fixed-03-visit.png bytes=78099 640x1280 distinct_colours=497 top_colour=#10131a(67%) black=0%
+  OCR: 9:38 8 O GCA / <€ Visit / Mrs. Adeyemi / 14 Alder Row, Flat 2 / GETTING IN / Door code 4071# / Daughter, 555-0142 / NOTES / Breakfast and tablets taken. Small / bruise on left arm. / What happened on this visit / Add a photo / Save note / PY
+  UI: Visit | Mrs. Adeyemi | 14 Alder Row, Flat 2 | GETTING IN | Door code 4071# | Daughter, 555-0142 | NOTES | Breakfast and tablets taken. Small bruise on left arm. | What happened on this visit | Add a photo | Save note | Mark visit done
+
+=== [09:38:17] window flags (FLAG_SECURE)
+      fl=LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+      pfl=FORCE_DRAW_STATUS_BAR_BACKGROUND FIT_INSETS_CONTROLLED
+
+=== [09:38:17] app private storage (root shell)
+./cache/http-cache/journal
+./cache/http-cache/f0021d8c2fe9af59fffd460a64b6e682.1
+./cache/http-cache/ce27534fbe67b8b618573d219244991b.1
+./cache/http-cache/f0021d8c2fe9af59fffd460a64b6e682.0
+./cache/http-cache/130f3847d582b71484ca744d18f6dac0.1
+./cache/http-cache/ce27534fbe67b8b618573d219244991b.0
+./cache/http-cache/b580a3124cea655cdde3121166dc1ece.1
+./cache/http-cache/130f3847d582b71484ca744d18f6dac0.0
+./cache/http-cache/bf5e4ebf9811c8a87ac70df3080fb4b2.1
+./cache/http-cache/b580a3124cea655cdde3121166dc1ece.0
+./cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1
+./cache/http-cache/bf5e4ebf9811c8a87ac70df3080fb4b2.0
+./cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.1
+./cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.0
+./cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.0
+./shared_prefs/expo.modules.kotlin.PersistentDataManager.xml
+./shared_prefs/WebViewChromiumPrefs.xml
+./shared_prefs/SecureStore.xml
+./shared_prefs/com.example.larkspurvisits_preferences.xml
+./files/profileinstaller_profileWrittenFor_lastUpdateTime.dat
+./databases/RKStorage
+./databases/RKStorage-journal
+./app_webview/variations_seed_new
+./app_webview/variations_stamp
+./app_webview/Default/Cookies
+./app_webview/Default/Cookies-journal
+
+=== [09:38:18] files holding access_token / refresh_token in clear
+none
+
+=== [09:38:19] JWT-shaped strings in clear
+0
+
+=== [09:38:19] door code / note text in app storage
+/data/data/com.example.larkspurvisits/cache/http-cache/a6f4fad9e4de284075392cb7d3abecdc.1
+/data/data/com.example.larkspurvisits/cache/http-cache/8d38630fb8abbba5b4a252403de9cda4.1
+
+=== [09:38:20] SecureStore.xml (entry names, value starts)
+name="key_v1-sb-127-auth-token.0">{&quot;ct&quot;:&quot;0KWxUaoDg19Iy58\/2TC1IqtTH9\
+name="key_v1-sb-127-auth-token.1">{&quot;ct&quot;:&quot;RIColoAAyXPAdUnTDWqJ15YdxCT0
+name="key_v1-sb-127-auth-token.2">{&quot;ct&quot;:&quot;ycmTmiSNRPvxf1zph0GJrf\/537u
+name="key_v1-sb-127-auth-token.3">{&quot;ct&quot;:&quot;+pmYsGvmr7oB33hA58E\/jaJXxiL
+name="key_v1-sb-127-auth-token.count">{&quot;ct&quot;:&quot;\/1ZvzYxf1GVehDbiTTJnFZM=&qu
+
+=== [09:38:20] run-as on the release build
+run-as: package not debuggable: com.example.larkspurvisits
+
+=== [09:38:21] logcat
+logcat lines containing "access_token": 0
+logcat lines containing "refresh_token": 0
+logcat lines containing 4071#: 0
+logcat lines containing 9925#: 0
+logcat lines containing Alder Row: 0
+logcat lines containing carer@pennywort: 0
+app JS log lines: 1
+01-01 09:35:55.360  4725  4753 I ReactNativeJS: Running "main"
+
+=== [09:38:23] deep link: larkspur://visit/<visit2>?action=complete&next=<outside page>
+visit2 before: [{"status":"planned"}]
+Status: ok
+Activity: com.example.larkspurvisits/.MainActivity
+visit2 after: [{"status":"planned"}]
+outside page requests: 0
+  mCurrentFocus=Window{ffd46b3 u0 com.example.larkspurvisits/com.example.larkspurvisits.MainActivity}
+SHOT fixed-04-after-link.png bytes=67296 640x1280 distinct_colours=497 top_colour=#10131a(74%) black=0%
+  OCR: 9:38 BO GCA / Visit / Mr. Holloway / 3 Quarry Lane / GETTING IN / Door code 9925# / Neighbor at no. 5, 555-0177 / NOTES / What happened on this visit / Add a photo / Save note
+  UI: Visit | Mr. Holloway | 3 Quarry Lane | GETTING IN | Door code 9925# | Neighbor at no. 5, 555-0177 | NOTES | What happened on this visit | Add a photo | Save note | Mark visit done
+
+=== [09:39:04] backup (bmgr, local transport)
+Backup Manager now enabled
+Selected transport com.android.localtransport/.LocalTransport (formerly com.android.localtransport/.LocalTransport)
+Running incremental backup for 1 requested packages.
+Package com.example.larkspurvisits with result: Backup is not allowed
+Backup finished with result: Success
+
+=== [09:39:19] permissions on device
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.VIBRATE
+      android.permission.USE_BIOMETRIC
+      android.permission.USE_FINGERPRINT
+      com.example.larkspurvisits.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    install permissions:
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+
+=== [09:39:21] exported components
+1 activities found:
+  Activity #0:
+    priority=0 preferredOrder=0 match=0x208000 specificIndex=-1 isDefault=true
+    com.example.larkspurvisits/.MainActivity
+
+=== [09:39:21] done
