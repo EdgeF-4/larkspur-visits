@@ -23,7 +23,7 @@
       "expo-secure-store",
       "expo-status-bar",
       "expo-image-picker",
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }]
     ]
   }
 }
