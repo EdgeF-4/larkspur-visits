@@ -49,7 +49,7 @@ th { color: #E8A33D; font-family: 'IBM Plex Mono', monospace; font-size: 16px; t
   <div class="left">
     <div class="label">Own demo project &middot; not client work</div>
     <h1>Larkspur Visits<br>mobile security assessment</h1>
-    <div class="sub">${PLANTED} planted issues plus ${foundBySecondReviewer} a second review found, all fixed and retested closed</div>
+    <div class="sub">${total} flaws found, fixed and attacked again. ${PLANTED} were planted, ${foundBySecondReviewer} were real.</div>
     <table>
       <tr><th>Severity</th><th>Found</th><th>After the fix</th></tr>
       ${Object.entries(counts).map(([sev, n]) => `<tr><td>${sev}</td><td class="n before">${n} open</td><td class="n after">${n ? '0 open' : 'none'}</td></tr>`).join('')}

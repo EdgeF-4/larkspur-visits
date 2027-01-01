@@ -83,7 +83,7 @@
  {"door_code":"9925#"},
  {"door_code":"3318#"}]</dd><dt>After</dt><dd class="closed">200 []</dd></dl>
   <div class="diff"><span class="add">+ where v.client_id = c.id and v.carer_id = auth.uid()</span><span class="add">+   and v.starts_at &gt; now() - interval '14 days'))</span></div>
-  <p>On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it.</p>
+  <p>On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer can still read the notes and photos of visits they made themselves.</p>
   <p class="refs">Fix: One migration: a carer’s access is scoped to a visit that is still upcoming, or finished in the last 14 days. File: supabase/migrations/20260103000002_fix_f07_door_code_window.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</p>
 </section>
 <section class="finding" id="F-08">

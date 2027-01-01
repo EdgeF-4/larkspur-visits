@@ -70,7 +70,7 @@ export const EXCERPTS = {
 +    or (agency_id = public.my_agency() and public.my_role() in ('manager', 'carer'))` },
   'F-07': { show: [0], file: 'supabase/migrations/20260103000002_fix_f07_door_code_window.sql', lines: `
 +            where v.client_id = c.id and v.carer_id = auth.uid()
-+              and v.starts_at > now() - interval '14 days'))`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it.' },
++              and v.starts_at > now() - interval '14 days'))`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer can still read the notes and photos of visits they made themselves.' },
   'F-14': { show: [0, 1], file: 'supabase/migrations/20260103000003_fix_f14_note_integrity.sql', lines: `
 +  new.created_at := now();
 +  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then
