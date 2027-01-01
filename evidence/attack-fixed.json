@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01T09:40:44.560Z",
-  "version": "fixed (d760d24)",
+  "date": "2027-01-01T10:05:40.198Z",
+  "version": "fixed (e7f3064)",
   "results": [
     {
       "id": "F-01",
@@ -33,6 +33,52 @@
         {
           "request": "PATCH /rest/v1/client_access {\"door_code\":\"0000#\"}  (anon key, not signed in)",
           "response": "401 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT SELECT, UPDATE ON public.client_access TO anon;\",\"message\":\"permission denied for table client_access\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-03",
+      "title": "Visit photos are on public links",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
+          "response": "400 {\"statusCode\":\"404\",\"error\":\"Bucket not found\",\"message\":\"Bucket not found\",\"code\":\"NoSuchBucket\"}"
+        },
+        {
+          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
+          "response": "200 []"
+        },
+        {
+          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
+          "response": "400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"new row violates row-level security policy\",\"code\":\"AccessDenied\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-04",
+      "title": "Timesheet export returns any carer's visits on request",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (anon key, not signed in)",
+          "response": "401 {\"error\":\"sign in first\"}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T10:00:00+00:00\",\"client\":\"Ms. Varga\",\"address\":\"27 Tanner Street\",\"notes\":[]}]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)",
+          "response": "200 {\"rows\":[]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (the same carer after being removed from the agency)",
+          "response": "200 {\"rows\":[]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
+          "response": "400 {\"error\":\"month must be a real month, as YYYY-MM\"}"
         }
       ]
     },
@@ -76,52 +122,6 @@
       ]
     },
     {
-      "id": "F-04",
-      "title": "Timesheet export returns any carer's visits on request",
-      "open": false,
-      "proof": [
-        {
-          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (anon key, not signed in)",
-          "response": "401 {\"error\":\"sign in first\"}"
-        },
-        {
-          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
-          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T10:00:00+00:00\",\"client\":\"Ms. Varga\",\"address\":\"27 Tanner Street\",\"notes\":[]}]}"
-        },
-        {
-          "request": "POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)",
-          "response": "200 {\"rows\":[]}"
-        },
-        {
-          "request": "POST /functions/v1/visit-export  (the same carer after being removed from the agency)",
-          "response": "200 {\"rows\":[]}"
-        },
-        {
-          "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
-          "response": "400 {\"error\":\"month must be a real month, as YYYY-MM\"}"
-        }
-      ]
-    },
-    {
-      "id": "F-03",
-      "title": "Visit photos are on public links",
-      "open": false,
-      "proof": [
-        {
-          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
-          "response": "400 {\"statusCode\":\"404\",\"error\":\"Bucket not found\",\"message\":\"Bucket not found\",\"code\":\"NoSuchBucket\"}"
-        },
-        {
-          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
-          "response": "200 []"
-        },
-        {
-          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"new row violates row-level security policy\",\"code\":\"AccessDenied\"}"
-        }
-      ]
-    },
-    {
       "id": "F-06",
       "title": "Invite codes are short, predictable and can be guessed without limit",
       "open": false,
@@ -137,17 +137,13 @@
       ]
     },
     {
-      "id": "F-12",
-      "title": "A manager can switch on the paid plan without paying",
+      "id": "F-07",
+      "title": "A carer keeps a client's door code long after their last visit is done",
       "open": false,
       "proof": [
         {
-          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
-          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;\",\"message\":\"permission denied for table agencies\"}"
-        },
-        {
-          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
-          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"the monthly report needs the Pro plan\"}"
+          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
+          "response": "200 []"
         }
       ]
     },
@@ -178,6 +174,21 @@
       ]
     },
     {
+      "id": "F-10",
+      "title": "Signup accepts a weak password with no email confirmation",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
+          "response": "422 account created: false; {\"code\":422,\"error_code\":\"weak_password\",\"msg\":\"Password should be at least 10 characters. Password should contain at le..."
+        },
+        {
+          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
+          "response": "200 session issued: false"
+        }
+      ]
+    },
+    {
       "id": "F-11",
       "title": "Tokens, door codes and health notes are written to the device log",
       "open": false,
@@ -185,6 +196,62 @@
         {
           "request": "sign in, open a visit, save a note; read what the app wrote to the device log",
           "response": "no personal data in 0 log lines"
+        }
+      ]
+    },
+    {
+      "id": "F-12",
+      "title": "A manager can switch on the paid plan without paying",
+      "open": false,
+      "proof": [
+        {
+          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
+          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;\",\"message\":\"permission denied for table agencies\"}"
+        },
+        {
+          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
+          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"the monthly report needs the Pro plan\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-13",
+      "title": "A client family account can list every staff member in the agency",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /rest/v1/profiles  (one client family account)",
+          "response": "200 [{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-14",
+      "title": "A care note can be saved with a false date or another visit's photo",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
+          "response": "201 [{\"id\":\"a8c80a0e-6da9-4d18-b216-3ab0939d3542\",\"created_at\":\"2027-01-01T10:05:39.908742+00:00\",\"photo_path\":null}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
+          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"a note's photo must belong to its own visit\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-15",
+      "title": "Door codes and care notes stay on the phone after signing out",
+      "open": false,
+      "proof": [
+        {
+          "request": "open a visit; list the replies Android may write to its disk cache",
+          "response": "0 of 3 may be kept"
+        },
+        {
+          "request": "how the visit screen shows a photo",
+          "response": "fetches it with no-store and shows it from memory"
         }
       ]
     },
@@ -207,58 +274,6 @@
         {
           "request": "read the generated AndroidManifest.xml",
           "response": "allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE"
-        }
-      ]
-    },
-    {
-      "id": "F-13",
-      "title": "A client family account can list every staff member in the agency",
-      "open": false,
-      "proof": [
-        {
-          "request": "GET /rest/v1/profiles  (one client family account)",
-          "response": "200 [{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"}]"
-        }
-      ]
-    },
-    {
-      "id": "F-07",
-      "title": "A carer keeps a client's door code long after their last visit is done",
-      "open": false,
-      "proof": [
-        {
-          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
-          "response": "200 []"
-        }
-      ]
-    },
-    {
-      "id": "F-14",
-      "title": "A care note can be saved with a false date or another visit's photo",
-      "open": false,
-      "proof": [
-        {
-          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
-          "response": "201 [{\"id\":\"634b4ad1-9ee6-4ec6-b71b-050d7ae8d020\",\"created_at\":\"2027-01-01T09:40:44.43173+00:00\",\"photo_path\":null}]"
-        },
-        {
-          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
-          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"a note's photo must belong to its own visit\"}"
-        }
-      ]
-    },
-    {
-      "id": "F-10",
-      "title": "Signup accepts a weak password with no email confirmation",
-      "open": false,
-      "proof": [
-        {
-          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
-          "response": "422 account created: false; {\"code\":422,\"error_code\":\"weak_password\",\"msg\":\"Password should be at least 10 characters. Password should contain at le..."
-        },
-        {
-          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
-          "response": "200 session issued: false"
         }
       ]
     }
@@ -290,7 +305,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 344,
+    "guessesPerSecond": 269,
     "answered": 5,
     "tries": 300,
     "codeBits": 60

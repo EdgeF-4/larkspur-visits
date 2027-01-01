@@ -1,10 +1,10 @@
 # command: npm run retest
-# date: 2027-01-01T09:41:21.301Z
+# date: 2027-01-01T10:06:06.036Z
 # version: both tags
 
-vulnerable  findings open 16 of 16   normal journeys 11 of 11   checked-and-fine 4 of 4
-fixed       findings open 0 of 16   normal journeys 11 of 11   checked-and-fine 4 of 4
+vulnerable  findings open 17 of 17   normal journeys 12 of 12   checked-and-fine 4 of 4
+fixed       findings open 0 of 17   normal journeys 12 of 12   checked-and-fine 4 of 4
 
-Note on F-04: the first fix for F-04 was incomplete. It read the caller's own identity correctly, but still ran the export query with the service-role key, which ignores row level security, so a carer who had moved to another agency, or been removed outright, could still pull the old agency's visits. A second reviewer found this; it is closed in a second fix (commit "Fix F-04 (round 2)") that runs the export under the caller's own token instead.
+Note on F-04: the first fix for F-04 was incomplete. It read the caller's own identity correctly, but still ran the export query with the service-role key, which ignores row level security, so a carer who had moved to another agency, or been removed outright, could still pull the old agency's visits. A second pass found this; it is closed in a second fix (commit "Fix F-04 (round 2)") that runs the export under the caller's own token instead.
 
 As expected

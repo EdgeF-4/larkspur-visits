@@ -1,0 +1,51 @@
+== fixed.apk
+bytes=30655990
+affbf358f94532f9
+package: name='com.example.larkspurvisits' versionCode='1' versionName='1.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.USE_FINGERPRINT'
+uses-permission: name='com.example.larkspurvisits.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+A: android:allowBackup(0x01010280)=false
+A: android:usesCleartextTraffic(0x010104ec)=false
+A: android:exported(0x01010010)=true
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=true
+bundle_bytes=2635860 service_role_key_in_bundle=0
+Signer #1 certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+== vulnerable.apk
+bytes=30647490
+6ebb23663c6103d9
+package: name='com.example.larkspurvisits' versionCode='1' versionName='1.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.USE_FINGERPRINT'
+uses-permission: name='com.example.larkspurvisits.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+A: android:allowBackup(0x01010280)=true
+A: android:usesCleartextTraffic(0x010104ec)=true
+A: android:exported(0x01010010)=true
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=false
+A: android:exported(0x01010010)=true
+bundle_bytes=2627280 service_role_key_in_bundle=1
+Signer #1 certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US

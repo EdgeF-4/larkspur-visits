@@ -18,7 +18,7 @@ const fixed = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence', 'attack-fix
 const titleById = Object.fromEntries(fixed.results.map((r) => [r.id, r.title]));
 
 
-const foundBySecondReviewer = FINDINGS.length - PLANTED;
+const foundInSecondPass = FINDINGS.length - PLANTED - 1; // the last one showed up on the emulator
 
 const rows = ranked
   .map((f) => `| ${f.id} | ${f.severity} | ${score(f.cvss).base.toFixed(1)} | ${titleById[f.id] ?? f.plain} |`)
@@ -31,8 +31,9 @@ const findingsSection = `| # | Severity | CVSS 3.1 | Finding |
 ${rows}
 
 All ${FINDINGS.length}: **OPEN** on \`vulnerable\`, **CLOSED** on \`fixed\` (${PLANTED} were
-planted for this exercise; a second pass over the fixed build found ${foundBySecondReviewer}
-more, real ones that were never planted, also present on \`vulnerable\`), measured
+planted for this exercise. The rest are real: a second pass over the fixed build found
+${foundInSecondPass}, and running the app on an Android emulator showed one more. All are also present on
+\`vulnerable\`), measured
 by \`npm run retest\` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
 evidence/retest-summary.txt; the F-04 row there also explains a first fix that
 was incomplete, caught in the second pass, and closed by a second fix). Normal
@@ -51,10 +52,7 @@ github.com/OWASP/masvs, release v2.1.0). Two columns in REPORT.pdf, as found
 and after fixes: ${beforeFail} controls failed as found; after fixes,
 ${afterPass} pass, ${afterFail} fail, ${afterGap} are gaps (a feature the app
 does not have, not a coded defect), ${afterNotTested} are not tested. Every
-"not tested" row says why and what it would need (mostly: an installed APK on
-a device/emulator, which this environment cannot do, see Limits); minSdk,
-certificate pinning, and JS bundle obfuscation were all checked statically,
-without a device, and are not counted as "not tested."`;
+"not tested" row says what it would take.`;
 
 function fill(content, marker, body) {
   const start = `<!-- ${marker}:start -->`;

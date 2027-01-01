@@ -151,6 +151,17 @@ const page = (title, body, cls = '') => `<!DOCTYPE html><html lang="en"><head><m
 
 const list = (rows) => h`<table class="list"><thead><tr><th>No.</th><th>Finding</th><th>Severity</th><th>Attacked again</th></tr></thead><tbody>${join(rows.map((f) => h`<tr><td class="num">${ranked.indexOf(f) + 1}</td><td><a href="#${f.id}">${f.title}</a></td><td class="score">${f.severity} ${f.base.toFixed(1)}</td><td class="closed">closed</td></tr>`))}</tbody></table>`;
 
+// What the installed builds did on the emulator: evidence/device/README.md.
+const DEVICE = [
+  ['F-01', 'Master key inside the APK', 'Found', 'Not found'],
+  ['F-08', 'Login session in the app\'s files', 'Readable', 'Encrypted'],
+  ['F-09', 'A link from outside', 'Marked the visit done and opened the page', 'Did neither'],
+  ['F-11', 'Tokens in the device log', 'Yes', 'None'],
+  ['F-15', 'Door code, note and photo on disk after signing out', 'Still there, before its fix', 'Gone'],
+  ['F-16', 'Plain HTTP', 'Used', 'Refused by Android'],
+  ['F-17', 'Android backup', 'Allowed', 'Refused'],
+];
+
 const report = h`
 <header class="opening">
 <p class="own">Larkspur Visits, mobile app security assessment. Own demo project, not client work. The company and the people are invented.</p>
@@ -163,7 +174,7 @@ ${street}
 ${stranger}</section>
 <div class="text">
 <p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All ${total} findings are fixed, and the same attacks now fail.</p>
-<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes, found in a second pass over the version already called fixed.</p>
+<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes in the version already called fixed. A second pass found ${extra - 1}, and running the app on an Android emulator showed the last.</p>
 ${list(ranked)}
 
 <table class="about"><tbody>
@@ -179,18 +190,24 @@ ${list(ranked)}
 <p>The fixes close the findings. They do not make the app finished. Measured against ${MASVS_VERSION}, ${masvs('after', 'pass')} of 24 controls pass now (${masvs('before', 'pass')} did before), and these do not:</p>
 <ul>
 <li>The app still installs on Android 7, which no longer gets security updates, and its JavaScript is not obfuscated.</li>
-<li>Five things an app holding health data should have are missing: a second check before sensitive changes, certificate pinning, a way to force an update, a privacy notice, and account deletion and export.</li>
-<li>Nothing was run on a phone. The Android SDK could not be downloaded on the test machine, so there was no installed app to attack. That leaves ${masvs('after', 'not-tested')} controls untested.</li>
+<li>Six things an app holding health data should have are missing: a second check before sensitive changes, certificate pinning, a check for a rooted phone, a way to force an update, a privacy notice, and account deletion and export.</li>
+<li>No real phone was used, only an emulator, and ${masvs('after', 'not-tested')} controls were not tested.</li>
 </ul></div>
 
 <h2>How it was tested</h2>
 <p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. ${Journeys} everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
-<p>The app itself was read, not run: the exported Android JavaScript bundle and the generated Android project. The session, log and link findings run the app's own modules in Node, with stand-ins for the phone's storage and log.</p>
+<p>The app was tested three ways. Its JavaScript bundle and Android project were read. Its own modules were run in Node, with stand-ins for the phone's storage and log, so those attacks can be repeated in minutes. And both builds were installed and used on an Android emulator.</p>
 <p>As a last check, each fix was taken out again on its own. Each time, exactly that one finding came back.</p>
 
 <h2 class="newpage">Findings</h2>
 <p>Most severe first. Each one shows the request, the answer before and after the fix, and the lines that changed. Long answers are cut, and error answers are shown as status and message; the full ones are in <span class="mono">evidence/</span>. All keys belong to a local test stack.</p>
 ${join(ranked.map(finding))}
+
+<div class="keep device"><h2>On the installed app</h2>
+<div><img class="phone" src="img/device/visits.webp" alt="The fixed app running on an Android emulator, showing two visits"><div>
+<p>Both builds, compiled and installed on an Android 11 emulator with root access.</p>
+<table><thead><tr><th>Check</th><th>First build</th><th>Fixed build</th></tr></thead><tbody>${join(DEVICE.map(([id, what, was, is]) => h`<tr><td><span class="mono">${id}</span> ${what}</td><td class="open">${was}</td><td class="closed">${is}</td></tr>`))}</tbody></table>
+<p class="dim">F-15 was still open in the build first called fixed, and that is the build it was found and measured on. The logs, and what this run does not cover, are in <span class="mono">evidence/device/</span>.</p></div></div></div>
 
 <div class="keep"><h2>Looks wrong, is fine</h2>
 ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
@@ -201,7 +218,8 @@ ${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
 
 <div class="keep"><h2>Not tested, and what it would take</h2>
 <ul>
-<li>The installed Android app (tampering, debugging, traffic on the device): a signed build and an emulator or phone.</li>
+<li>Tampering and live debugging of the installed app: a tool such as Frida, and a repackaged build.</li>
+<li>A real phone, and Android versions other than 11.</li>
 <li>iOS: a Mac with Xcode. The app is set up for iOS, but only Android was built.</li>
 <li>Native libraries: a scan that reads Gradle packages. Only <span class="mono">npm audit</span> ran, and its 3 moderate warnings are in a build tool that does not ship.</li>
 <li>Load, and Supabase's own code. Both were left out on purpose.</li>
@@ -226,11 +244,12 @@ const writeup = h`
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
 <li>Fixed each flaw, then ran the same attacks again. ${Journeys} everyday journeys still pass.</li>
 <li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
-<li>Attacked the fixed version in a second pass, started without the notes of the first. That found ${extra} more real flaws and one fix that was only half a fix. Those are closed too.</li>
+<li>Attacked the fixed version in a second pass, started without the notes of the first. That found ${extra - 1} more real flaws and one fix that was only half a fix.</li>
+<li>Installed both builds on an Android emulator. Door codes were still on the device after signing out. That is closed too.</li>
 </ul>
 <h2>The ${count('Critical') + count('High')} that matter most</h2>
 ${list(ranked.filter((f) => f.base >= 7))}
-<p class="dim" style="margin-top:12px">${PLANTED} of the ${total} flaws were planted for the exercise. Nothing was run on a real phone. After the fixes ${masvs('after', 'pass')} of 24 ${MASVS_VERSION} controls pass, ${masvs('after', 'fail')} fail, ${masvs('after', 'gap')} are missing features, ${masvs('after', 'not-tested')} are untested and ${masvs('after', 'not-applicable')} do not apply. The report lists them all.</p></main>`;
+<p class="dim" style="margin-top:12px">${PLANTED} of the ${total} flaws were planted for the exercise. An emulator was used, not a real phone. After the fixes ${masvs('after', 'pass')} of 24 ${MASVS_VERSION} controls pass, ${masvs('after', 'fail')} fail, ${masvs('after', 'gap')} are missing features, ${masvs('after', 'not-tested')} are untested and ${masvs('after', 'not-applicable')} do not apply. The report lists them all.</p></main>`;
 fs.writeFileSync(path.join(REPORT, 'WRITEUP.html'), page('Larkspur Visits: one-page summary', writeup, 'onepage'));
 
 export async function printPdfs() {

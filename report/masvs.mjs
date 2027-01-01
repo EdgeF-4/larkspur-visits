@@ -6,8 +6,7 @@
 // values: pass, fail (a finding id is open), gap (a control the app simply
 // does not implement, not a coded defect this assessment can fix by itself),
 // not-applicable (the control does not apply to what this app does), and
-// not-tested (would need a signed build on a real or emulated device, which
-// this environment cannot run; stated plainly, not guessed around).
+// not-tested (nobody tried; the note says what it would take).
 // Which findings belong to a control is read from findings.mjs, in one place.
 import { FINDINGS } from './findings.mjs';
 
@@ -30,10 +29,10 @@ const CONTROLS = [
   { id: 'MASVS-CODE-2', title: 'The app has a mechanism for enforcing app updates.', before: 'gap', after: 'gap', note: "No update channel is set up." },
   { id: 'MASVS-CODE-3', title: 'The app only uses software components without known vulnerabilities.', before: 'not-tested', after: 'not-tested', note: "npm audit shows 3 moderate warnings, all in a build tool that does not ship, with no fix released. No scan of native packages was done, so this is not scored." },
   { id: 'MASVS-CODE-4', title: 'The app validates and sanitizes all untrusted inputs.', before: 'fail', after: 'pass' },
-  { id: 'MASVS-RESILIENCE-1', title: 'The app validates the integrity of the platform.', before: 'not-tested', after: 'not-tested', note: "Needs a signed build on a rooted phone or emulator." },
+  { id: 'MASVS-RESILIENCE-1', title: 'The app validates the integrity of the platform.', before: 'gap', after: 'gap', note: "Both builds ran on a rooted emulator without noticing. There is no check for root." },
   { id: 'MASVS-RESILIENCE-2', title: 'The app implements anti-tampering mechanisms.', before: 'not-tested', after: 'not-tested', note: "Needs a signed build to repackage and run." },
   { id: 'MASVS-RESILIENCE-3', title: 'The app implements anti-static analysis mechanisms.', before: 'fail', after: 'fail', note: "The JavaScript bundle has no obfuscation beyond the Hermes bytecode format, in both builds. That is how the key in F-01 was found. This control is optional for most apps." },
-  { id: 'MASVS-RESILIENCE-4', title: 'The app implements anti-dynamic analysis techniques.', before: 'not-tested', after: 'not-tested', note: "Needs a running build on a device, for example under Frida." },
+  { id: 'MASVS-RESILIENCE-4', title: 'The app implements anti-dynamic analysis techniques.', before: 'not-tested', after: 'not-tested', note: "The app ran on an emulator, but nothing was attached to it, such as Frida." },
   { id: 'MASVS-PRIVACY-1', title: 'The app minimizes access to sensitive data and resources.', before: 'fail', after: 'pass' },
   { id: 'MASVS-PRIVACY-2', title: 'The app prevents identification of the user.', before: 'not-tested', after: 'not-tested', note: "No analytics or advertising package ships. Confirming it needs a traffic capture on a device." },
   { id: 'MASVS-PRIVACY-3', title: 'The app is transparent about data collection and usage.', before: 'gap', after: 'gap', note: "The app has no privacy notice or consent screen." },

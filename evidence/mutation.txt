@@ -1,23 +1,24 @@
 # command: node scripts/mutation.mjs
-# date: 2027-01-01T08:29:40.851Z
+# date: 2027-01-01T10:19:48.294Z
 # For each finding: undo only that finding's own fix in a copy of `fixed`, run the attack
 # script, and check that exactly that finding opens and no other one does.
 
 F-01: OK  removing its fix opened: F-01
 F-02: OK  putting the open access back opened: F-02
-F-05: OK  putting the open access back opened: F-05
-F-04: OK  removing its fix opened: F-04
 F-03: OK  removing its fix opened: F-03
+F-04: OK  removing its fix opened: F-04
+F-05: OK  putting the open access back opened: F-05
 F-06: OK  removing its fix opened: F-06
-F-12: OK  removing its fix opened: F-12
+F-07: OK  putting the open access back opened: F-07
 F-08: OK  removing its fix opened: F-08
 F-09: OK  removing its fix opened: F-09
+F-10: OK  removing its fix opened: F-10
 F-11: OK  removing its fix opened: F-11
+F-12: OK  removing its fix opened: F-12
+F-13: OK  removing its fix opened: F-13
+F-14: OK  removing its fix opened: F-14
+F-15: OK  removing its fix opened: F-15
 F-16: OK  removing its fix opened: F-16
 F-17: OK  removing its fix opened: F-17
-F-13: OK  removing its fix opened: F-13
-F-07: OK  removing its fix opened: F-07
-F-14: OK  removing its fix opened: F-14
-F-10: OK  removing its fix opened: F-10
 
 Every fix is load-bearing: removing it, and only it, opens its own finding.

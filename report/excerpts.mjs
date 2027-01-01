@@ -73,13 +73,13 @@ export const EXCERPTS = {
 +        and v.starts_at > now() - interval '14 days'))
 ...
 +create policy "people who visit this home now read its access details" on public.client_access
-+  for select to authenticated using (public.can_enter_home(client_id));`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer still sees who they visited, and their own notes and photos. The first version of this fix got that wrong. It hid the client's name on older visits too, which broke the timesheet of an earlier month. A later check caught it, and that timesheet is now one of the everyday journeys.' },
++  for select to authenticated using (public.can_enter_home(client_id));`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer still sees who they visited, and their own notes and photos. The first version of this fix got that wrong. It hid the client\'s name on older visits too, which broke the timesheet of an earlier month. A later check caught it, and that timesheet is now one of the everyday journeys.' },
   'F-14': { show: [0, 1], file: 'supabase/migrations/20260103000003_fix_f14_note_integrity.sql', lines: `
 +  new.created_at := now();
 +  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then
 +    raise exception 'a note''s photo must belong to its own visit';` },
   'F-15': { show: [0, 1], file: 'src/lib/supabase.ts', lines: `
-+  global: { headers: { 'Cache-Control': 'no-store' } },`, more: 'DEVICE' },
++  global: { headers: { 'Cache-Control': 'no-store' } },`, more: 'Reading the code did not show this one. The fixed app was built, installed on an Android emulator, used and signed out of. Then its files were searched: the door code, the contact, the note and its photo were all still in the cache folders. After the fix the same search finds nothing. Reading those files takes root, so this is about a lost or seized phone, not about other apps.' },
   'F-10': { show: [0, 1], file: 'supabase/config.toml', lines: `
 +minimum_password_length = 10
 +password_requirements = "lower_upper_letters_digits"

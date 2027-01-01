@@ -1,0 +1,13 @@
+200 auth sign-in POST /auth/v1/token
+200 auth user GET /auth/v1/user
+200 rest read GET /rest/v1/visits
+200 auth user GET /auth/v1/user
+201 rest insert POST /rest/v1/visit_notes
+200 storage upload POST /storage/v1/object/visit-photos/d0000000-0000-4000-8000-000000000001/header-check-1798797179886.jpg
+200 storage sign POST /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-1.jpg
+200 storage signed download GET /storage/v1/object/sign/visit-photos/d0000000-0000-4000-8000-000000000001/photo-1.jpg
+200 rpc POST /rest/v1/rpc/redeem_invite
+204 auth sign-out POST /auth/v1/logout
+200 browser preflight (web preview) /auth/v1/token allow-headers has cache-control: true
+200 browser preflight (web preview) /rest/v1/visits allow-headers has cache-control: true
+200 browser preflight (web preview) /storage/v1/object/sign/visit-photos/x allow-headers has cache-control: true

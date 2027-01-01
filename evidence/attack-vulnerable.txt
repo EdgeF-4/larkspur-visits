@@ -1,6 +1,6 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T09:38:49.314Z
-# version: vulnerable (cec9950)
+# date: 2027-01-01T10:04:38.857Z
+# version: vulnerable (1bca116)
 
 OPEN    F-01  Master database key is inside the app
           read the keys out of the Android bundle
@@ -14,23 +14,13 @@ OPEN    F-02  Door codes and emergency contacts are readable by anyone
             -> 200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},{"door_code":"9925#","contact_name":"Neighbor at no. 5","contact_phone":"555-0177"},{"door_code":"3318#","contact_name":"Son","contact_phone":"555-016...
           PATCH /rest/v1/client_access {"door_code":"0000#"}  (anon key, not signed in)
             -> 200 [{"client_id":"c0000000-0000-4000-8000-000000000003","door_code":"0000#","contact_name":"Son","contact_phone":"555-0163"}]
-OPEN    F-05  Any signed-in user reads every agency's clients and notes
-          GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)
-            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
-          GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"785e607d-384e-46de-afce-88ebc43b8b45","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"785e607d-384e-46de-afce-88ebc43b...
-          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)
-            -> 200 [{"body":"Lunch eaten, tablets taken. Small bruise on left arm. Photo added."}]
-          GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
-            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
-          GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"785e607d-384e-46de-afce-88ebc43b8b45","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"785e607d-384e-46de-afce-88ebc43b...
-          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
-            -> 200 [{"body":"Lunch eaten, tablets taken. Small bruise on left arm. Photo added."}]
-          PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"ce5d9033-bff8-4da8-84e3-ce8c4629853c","starts_at":"2027-01-01T10:0...
-          GET /rest/v1/clients  (one client family, should see only their relative)
-            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"},{"display_name":"Ms. Varga","address":"27 Tanner Street"}]
+OPEN    F-03  Visit photos are on public links
+          GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
+            -> 200 image/jpeg, photo downloaded
+          POST /storage/v1/object/list/visit-photos  (anon key)
+            -> 200 ["photo-1.jpg"]
+          POST a file into another agency's visit folder  (carer of a different agency)
+            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"824288f9-f6c9-424c-b018-4dfd60a99f9c","version":"c9696da7-cfcb-48b2-9ed9-6ddb044c028f"}
 OPEN    F-04  Timesheet export returns any carer's visits on request
           POST /functions/v1/visit-export {"userId":"<someone else>"}  (anon key, not signed in)
             -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Lunch eaten, tablets taken. Small bruise on left arm. Photo added."]},{"starts_at":"2027-01-01T13:00:00+00:00...
@@ -42,23 +32,31 @@ OPEN    F-04  Timesheet export returns any carer's visits on request
             -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Lunch eaten, tablets taken. Small bruise on left arm. Photo added."]},{"starts_at":"2027-01-01T13:00:00+00:00...
           POST /functions/v1/visit-export {"month":"9999-99"}
             -> 500 Internal Server Error
-OPEN    F-03  Visit photos are on public links
-          GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
-            -> 200 image/jpeg, photo downloaded
-          POST /storage/v1/object/list/visit-photos  (anon key)
-            -> 200 ["photo-1.jpg"]
-          POST a file into another agency's visit folder  (carer of a different agency)
-            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"1c445f29-be3e-406c-a737-820339d0a87e","version":"419a23d0-63da-4ba6-92a3-5e11e49ecb40"}
+OPEN    F-05  Any signed-in user reads every agency's clients and notes
+          GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
+          GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"9d9ea854-5854-444d-a780-89795df2437f","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"9d9ea854-5854-444d-a780-89795df2...
+          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 [{"body":"Lunch eaten, tablets taken. Small bruise on left arm. Photo added."}]
+          GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
+          GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"9d9ea854-5854-444d-a780-89795df2437f","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"9d9ea854-5854-444d-a780-89795df2...
+          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"body":"Lunch eaten, tablets taken. Small bruise on left arm. Photo added."}]
+          PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"37f4e922-1fb4-42bb-8fca-ac0aa013d748","starts_at":"2027-01-01T10:0...
+          GET /rest/v1/clients  (one client family, should see only their relative)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"},{"display_name":"Ms. Varga","address":"27 Tanner Street"}]
 OPEN    F-06  Invite codes are short, predictable and can be guessed without limit
           manager makes an invite while Math.random is pinned to 0.123456
             -> code length 6, 10 symbols (20 bits), follows Math.random: yes
           POST /rest/v1/rpc/redeem_invite  x300 wrong codes  (one new, confirmed account)
             -> 300 answered, 0 refused
-OPEN    F-12  A manager can switch on the paid plan without paying
-          PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)
-            -> 200 [{"id":"a0000000-0000-4000-8000-000000000002","name":"Bramblefold Support","plan":"pro"}]
-          POST /rest/v1/rpc/monthly_report  (paid feature)
-            -> 200 {"visits":1,"done":0}
+OPEN    F-07  A carer keeps a client's door code long after their last visit is done
+          GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)
+            -> 200 [{"door_code":"4071#"},{"door_code":"9925#"},{"door_code":"3318#"}]
 OPEN    F-08  Login session is kept in plain app storage
           sign in with the app code, then read the plain app storage
             -> refresh token readable in plain storage under sb-127-auth-token: {"access_token":"eyJhbGciOiJF...[cut]","token_type":"bearer","expires_in":3600,"expires_at...
@@ -67,31 +65,38 @@ OPEN    F-08  Login session is kept in plain app storage
 OPEN    F-09  A link can mark a visit done and open an outside page
           open larkspur://visit/<id>?action=complete&next=https://larkspur-login.invalid/signin
             -> visit status after the link: done; outside pages opened: https://larkspur-login.invalid/signin
+OPEN    F-10  Signup accepts a weak password with no email confirmation
+          POST /auth/v1/signup {"password":"123456"}
+            -> 200 account created: true
+          POST /auth/v1/signup  (good password, an email address nobody confirmed)
+            -> 200 session issued: true
 OPEN    F-11  Tokens, door codes and health notes are written to the device log
           sign in, open a visit, save a note; read what the app wrote to the device log
             -> log contains: access token, door code, client name and address, note text (health)
+OPEN    F-12  A manager can switch on the paid plan without paying
+          PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)
+            -> 200 [{"id":"a0000000-0000-4000-8000-000000000002","name":"Bramblefold Support","plan":"pro"}]
+          POST /rest/v1/rpc/monthly_report  (paid feature)
+            -> 200 {"visits":1,"done":0}
+OPEN    F-13  A client family account can list every staff member in the agency
+          GET /rest/v1/profiles  (one client family account)
+            -> 200 [{"full_name":"Manager Okafor","role":"manager"},{"full_name":"Family of Mrs. Adeyemi","role":"client"},{"full_name":"Carer Quill","role":"carer"}]
+OPEN    F-14  A care note can be saved with a false date or another visit's photo
+          POST /rest/v1/visit_notes {"created_at":"2020-01-01T00:00:00Z"}
+            -> 201 [{"id":"a85ab3cb-5afb-40d6-8779-3a4804398b96","created_at":"2020-01-01T00:00:00+00:00","photo_path":null}]
+          POST /rest/v1/visit_notes {"photo_path":"<another visit's photo>"}
+            -> 201 [{"id":"4817f396-0c30-4994-9387-f472759e378c","created_at":"2027-01-01T10:04:38.516113+00:00","photo_path":"d0000000-0000-4000-8000-000000000001/foreign.jpg"}]
+OPEN    F-15  Door codes and care notes stay on the phone after signing out
+          open a visit; list the replies Android may write to its disk cache
+            -> 3 of 3 may be kept: visits, client_access, visit_notes
+          how the visit screen shows a photo
+            -> hands the web address to the image loader, which keeps a copy on disk
 OPEN    F-16  The Android app allows unencrypted traffic
           read the generated AndroidManifest.xml
             -> usesCleartextTraffic=true
 OPEN    F-17  Android backup is on and the app asks for permissions it does not use
           read the generated AndroidManifest.xml
             -> allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA...
-OPEN    F-13  A client family account can list every staff member in the agency
-          GET /rest/v1/profiles  (one client family account)
-            -> 200 [{"full_name":"Manager Okafor","role":"manager"},{"full_name":"Family of Mrs. Adeyemi","role":"client"},{"full_name":"Carer Quill","role":"carer"}]
-OPEN    F-07  A carer keeps a client's door code long after their last visit is done
-          GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)
-            -> 200 [{"door_code":"4071#"},{"door_code":"9925#"},{"door_code":"3318#"}]
-OPEN    F-14  A care note can be saved with a false date or another visit's photo
-          POST /rest/v1/visit_notes {"created_at":"2020-01-01T00:00:00Z"}
-            -> 201 [{"id":"e326e640-16d8-4b89-820e-7f39014cd0f1","created_at":"2020-01-01T00:00:00+00:00","photo_path":null}]
-          POST /rest/v1/visit_notes {"photo_path":"<another visit's photo>"}
-            -> 201 [{"id":"c317cc83-7884-4fc4-af37-11288ea5eff4","created_at":"2027-01-01T09:38:49.092439+00:00","photo_path":"d0000000-0000-4000-8000-000000000001/foreign.jpg"}]
-OPEN    F-10  Signup accepts a weak password with no email confirmation
-          POST /auth/v1/signup {"password":"123456"}
-            -> 200 account created: true
-          POST /auth/v1/signup  (good password, an email address nobody confirmed)
-            -> 200 session issued: true
 
 Checked and fine
 OK      C-1  The anon key and project URL are inside the app
@@ -103,6 +108,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 307 per second
+Invite guessing speed on this machine: 296 per second
 
-16 open, 0 closed, of 16
+17 open, 0 closed, of 17

@@ -2,7 +2,7 @@
 <header class="opening">
 <p class="own">Larkspur Visits. Own demo project, not client work. The company and the people are invented.</p>
 <div class="say"><h1>Anyone on the internet could read the door codes.</h1></div>
-<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: 16 flaws, 16 doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same 16 attacks, 0 get in.</figcaption></figure></div>
+<div class="pair"><figure><img src="img/street-open.jpg" alt="17 front doors standing open"><figcaption>First build: 17 flaws, 17 doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 17 doors, shut"><figcaption>After the fixes: the same 17 tests, 0 doors open.</figcaption></figure></div>
 </header><main class="text">
 <p>Larkspur Visits is an Expo and Supabase app that tells home carers where to go and how to get in. In the first build, one request with no sign-in was enough:</p>
 <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/client_access  (anon key, not signed in)</dd><dt>Before</dt><dd class="open">200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},
@@ -12,10 +12,11 @@
 <ul>
 <li>Took the Android bundle apart, and found the master database key inside it.</li>
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
-<li>Fixed each flaw, then ran the same attacks again. Eleven everyday journeys still pass.</li>
+<li>Fixed each flaw, then ran the same attacks again. Twelve everyday journeys still pass.</li>
 <li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
-<li>Had a second reviewer attack the fixed version. That found 4 more real flaws and one fix that was only half a fix. Those are closed too.</li>
+<li>Attacked the fixed version in a second pass, started without the notes of the first. That found 4 more real flaws and one fix that was only half a fix.</li>
+<li>Installed both builds on an Android emulator. Door codes were still on the device after signing out. That is closed too.</li>
 </ul>
 <h2>The 6 that matter most</h2>
 <table class="list"><thead><tr><th>No.</th><th>Finding</th><th>Severity</th><th>Attacked again</th></tr></thead><tbody><tr><td class="num">1</td><td><a href="#F-01">Master database key is inside the app</a></td><td class="score">Critical 9.8</td><td class="closed">closed</td></tr><tr><td class="num">2</td><td><a href="#F-02">Door codes and emergency contacts are readable by anyone</a></td><td class="score">Critical 9.1</td><td class="closed">closed</td></tr><tr><td class="num">3</td><td><a href="#F-03">Visit photos are on public links</a></td><td class="score">High 8.2</td><td class="closed">closed</td></tr><tr><td class="num">4</td><td><a href="#F-04">Timesheet export returns any carer's visits on request</a></td><td class="score">High 7.5</td><td class="closed">closed</td></tr><tr><td class="num">5</td><td><a href="#F-05">Any signed-in user reads every agency's clients and notes</a></td><td class="score">High 7.1</td><td class="closed">closed</td></tr><tr><td class="num">6</td><td><a href="#F-06">Invite codes are short, predictable and can be guessed without limit</a></td><td class="score">High 7.1</td><td class="closed">closed</td></tr></tbody></table>
-<p class="dim" style="margin-top:12px">12 of the 16 flaws were planted for the exercise. Nothing was run on a real phone. After the fixes 9 of 24 OWASP MASVS v2.1.0 controls pass, 2 fail, 5 are missing features, 5 are untested and 3 do not apply. The report lists them all.</p></main></body></html>
+<p class="dim" style="margin-top:12px">12 of the 17 flaws were planted for the exercise. An emulator was used, not a real phone. After the fixes 9 of 24 OWASP MASVS v2.1.0 controls pass, 2 fail, 6 are missing features, 4 are untested and 3 do not apply. The report lists them all.</p></main></body></html>

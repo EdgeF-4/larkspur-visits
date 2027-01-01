@@ -39,7 +39,7 @@ export function Door({ name, address, size = 64 }: { name: string; address: stri
 /** The door code as the keys a carer will press. */
 export function Keys({ code }: { code: string }) {
   return (
-    <View accessible accessibilityLabel={`Door code ${[...code].join(' ')}`} style={{ flexDirection: 'row', gap: 8 }}>
+    <View accessible accessibilityLabel={`Door code ${[...code].join(' ')}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {[...code].map((c, i) => (
         <View key={i} style={s.key}><Text style={s.keyText}>{c}</Text></View>
       ))}

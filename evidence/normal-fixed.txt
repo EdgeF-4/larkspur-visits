@@ -1,10 +1,11 @@
 # command: npm run retest  (normal step)
-# date: 2027-01-01T09:40:46.634Z
-# version: fixed (d760d24)
+# date: 2027-01-01T10:05:42.423Z
+# version: fixed (e7f3064)
 
 PASS  Manager sees the agency visits and a door code  (2 visits, door code shown)
 PASS  Carer opens a visit, adds a note with a photo, marks it done  (note saved, photo loads, visit done)
 PASS  Carer exports their own timesheet  (2 rows)
+PASS  Carer exports the timesheet of two months ago, with the clients named  (1 row, client named)
 PASS  Family member sees the visit to their relative  (visit and 2 note(s))
 PASS  Manager invites a carer, the new person confirms their email and joins with the code  (confirmed email, joined as carer)
 PASS  A mistyped code is refused and the right one still works  (wrong code refused, right code accepted)
@@ -14,4 +15,4 @@ PASS  Carer stays signed in after the app restarts  (session restored)
 PASS  Manager and carer still see their agency colleagues  (6 profiles visible to the manager)
 PASS  A visit link opens that visit and changes nothing  (visit loads)
 
-11 of 11 journeys pass
+12 of 12 journeys pass

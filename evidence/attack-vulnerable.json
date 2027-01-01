@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01T09:38:49.314Z",
-  "version": "vulnerable (cec9950)",
+  "date": "2027-01-01T10:04:38.858Z",
+  "version": "vulnerable (1bca116)",
   "results": [
     {
       "id": "F-01",
@@ -37,41 +37,21 @@
       ]
     },
     {
-      "id": "F-05",
-      "title": "Any signed-in user reads every agency's clients and notes",
+      "id": "F-03",
+      "title": "Visit photos are on public links",
       "open": true,
       "proof": [
         {
-          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
+          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
+          "response": "200 image/jpeg, photo downloaded"
         },
         {
-          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b8b45\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b..."
+          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
+          "response": "200 [\"photo-1.jpg\"]"
         },
         {
-          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
-        },
-        {
-          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
-        },
-        {
-          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b8b45\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"785e607d-384e-46de-afce-88ebc43b..."
-        },
-        {
-          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
-        },
-        {
-          "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"ce5d9033-bff8-4da8-84e3-ce8c4629853c\",\"starts_at\":\"2027-01-01T10:0..."
-        },
-        {
-          "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
-          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"},{\"display_name\":\"Ms. Varga\",\"address\":\"27 Tanner Street\"}]"
+          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"824288f9-f6c9-424c-b018-4dfd60a99f9c\",\"version\":\"c9696da7-cfcb-48b2-9ed9-6ddb044c028f\"}"
         }
       ]
     },
@@ -103,21 +83,41 @@
       ]
     },
     {
-      "id": "F-03",
-      "title": "Visit photos are on public links",
+      "id": "F-05",
+      "title": "Any signed-in user reads every agency's clients and notes",
       "open": true,
       "proof": [
         {
-          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
-          "response": "200 image/jpeg, photo downloaded"
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
         },
         {
-          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
-          "response": "200 [\"photo-1.jpg\"]"
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2437f\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2..."
         },
         {
-          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"1c445f29-be3e-406c-a737-820339d0a87e\",\"version\":\"419a23d0-63da-4ba6-92a3-5e11e49ecb40\"}"
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
+        },
+        {
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
+        },
+        {
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2437f\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"9d9ea854-5854-444d-a780-89795df2..."
+        },
+        {
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"body\":\"Lunch eaten, tablets taken. Small bruise on left arm. Photo added.\"}]"
+        },
+        {
+          "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"37f4e922-1fb4-42bb-8fca-ac0aa013d748\",\"starts_at\":\"2027-01-01T10:0..."
+        },
+        {
+          "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"},{\"display_name\":\"Ms. Varga\",\"address\":\"27 Tanner Street\"}]"
         }
       ]
     },
@@ -137,17 +137,13 @@
       ]
     },
     {
-      "id": "F-12",
-      "title": "A manager can switch on the paid plan without paying",
+      "id": "F-07",
+      "title": "A carer keeps a client's door code long after their last visit is done",
       "open": true,
       "proof": [
         {
-          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
-          "response": "200 [{\"id\":\"a0000000-0000-4000-8000-000000000002\",\"name\":\"Bramblefold Support\",\"plan\":\"pro\"}]"
-        },
-        {
-          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
-          "response": "200 {\"visits\":1,\"done\":0}"
+          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
+          "response": "200 [{\"door_code\":\"4071#\"},{\"door_code\":\"9925#\"},{\"door_code\":\"3318#\"}]"
         }
       ]
     },
@@ -178,6 +174,21 @@
       ]
     },
     {
+      "id": "F-10",
+      "title": "Signup accepts a weak password with no email confirmation",
+      "open": true,
+      "proof": [
+        {
+          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
+          "response": "200 account created: true"
+        },
+        {
+          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
+          "response": "200 session issued: true"
+        }
+      ]
+    },
+    {
       "id": "F-11",
       "title": "Tokens, door codes and health notes are written to the device log",
       "open": true,
@@ -185,6 +196,62 @@
         {
           "request": "sign in, open a visit, save a note; read what the app wrote to the device log",
           "response": "log contains: access token, door code, client name and address, note text (health)"
+        }
+      ]
+    },
+    {
+      "id": "F-12",
+      "title": "A manager can switch on the paid plan without paying",
+      "open": true,
+      "proof": [
+        {
+          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
+          "response": "200 [{\"id\":\"a0000000-0000-4000-8000-000000000002\",\"name\":\"Bramblefold Support\",\"plan\":\"pro\"}]"
+        },
+        {
+          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
+          "response": "200 {\"visits\":1,\"done\":0}"
+        }
+      ]
+    },
+    {
+      "id": "F-13",
+      "title": "A client family account can list every staff member in the agency",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /rest/v1/profiles  (one client family account)",
+          "response": "200 [{\"full_name\":\"Manager Okafor\",\"role\":\"manager\"},{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"},{\"full_name\":\"Carer Quill\",\"role\":\"carer\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-14",
+      "title": "A care note can be saved with a false date or another visit's photo",
+      "open": true,
+      "proof": [
+        {
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
+          "response": "201 [{\"id\":\"a85ab3cb-5afb-40d6-8779-3a4804398b96\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
+          "response": "201 [{\"id\":\"4817f396-0c30-4994-9387-f472759e378c\",\"created_at\":\"2027-01-01T10:04:38.516113+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-15",
+      "title": "Door codes and care notes stay on the phone after signing out",
+      "open": true,
+      "proof": [
+        {
+          "request": "open a visit; list the replies Android may write to its disk cache",
+          "response": "3 of 3 may be kept: visits, client_access, visit_notes"
+        },
+        {
+          "request": "how the visit screen shows a photo",
+          "response": "hands the web address to the image loader, which keeps a copy on disk"
         }
       ]
     },
@@ -207,58 +274,6 @@
         {
           "request": "read the generated AndroidManifest.xml",
           "response": "allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA..."
-        }
-      ]
-    },
-    {
-      "id": "F-13",
-      "title": "A client family account can list every staff member in the agency",
-      "open": true,
-      "proof": [
-        {
-          "request": "GET /rest/v1/profiles  (one client family account)",
-          "response": "200 [{\"full_name\":\"Manager Okafor\",\"role\":\"manager\"},{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"},{\"full_name\":\"Carer Quill\",\"role\":\"carer\"}]"
-        }
-      ]
-    },
-    {
-      "id": "F-07",
-      "title": "A carer keeps a client's door code long after their last visit is done",
-      "open": true,
-      "proof": [
-        {
-          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
-          "response": "200 [{\"door_code\":\"4071#\"},{\"door_code\":\"9925#\"},{\"door_code\":\"3318#\"}]"
-        }
-      ]
-    },
-    {
-      "id": "F-14",
-      "title": "A care note can be saved with a false date or another visit's photo",
-      "open": true,
-      "proof": [
-        {
-          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
-          "response": "201 [{\"id\":\"e326e640-16d8-4b89-820e-7f39014cd0f1\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
-        },
-        {
-          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
-          "response": "201 [{\"id\":\"c317cc83-7884-4fc4-af37-11288ea5eff4\",\"created_at\":\"2027-01-01T09:38:49.092439+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
-        }
-      ]
-    },
-    {
-      "id": "F-10",
-      "title": "Signup accepts a weak password with no email confirmation",
-      "open": true,
-      "proof": [
-        {
-          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
-          "response": "200 account created: true"
-        },
-        {
-          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
-          "response": "200 session issued: true"
         }
       ]
     }
@@ -290,7 +305,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 307,
+    "guessesPerSecond": 296,
     "answered": 300,
     "tries": 300,
     "codeBits": 20
