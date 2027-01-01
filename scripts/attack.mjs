@@ -95,7 +95,8 @@ export async function attack(ctx, { quiet = false } = {}) {
     for (const [label, token] of [['anon key, not signed in', stack.anon], ['carer of a different agency', otherCarer.token]]) {
       const res = await call('POST', '/functions/v1/visit-export', { token, body: { userId: users.carer, month: MONTH } });
       note(`POST /functions/v1/visit-export {"userId":"<someone else>"}  (${label})`, sameAsVulnerable(res));
-      if (res.status === 200 && res.data.rows?.length) open = true;
+      // Getting your own rows back is correct. The finding is getting someone else's.
+      if (res.status === 200 && res.data.rows?.some((r) => ['Mrs. Adeyemi', 'Mr. Holloway'].includes(r.client))) open = true;
     }
     return open;
   });

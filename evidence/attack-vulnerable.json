@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T05:42:56.282Z",
+  "date": "2027-01-01T05:45:13.463Z",
   "version": "vulnerable (2b088d5)",
   "results": [
     {
@@ -14,6 +14,10 @@
         {
           "request": "GET /rest/v1/client_access  (key from the bundle: eyJhbGciOiJI...)",
           "response": "200 [{\"door_code\":\"4071#\",\"contact_phone\":\"555-0142\"},{\"door_code\":\"9925#\",\"contact_phone\":\"555-0177\"},{\"door_code\":\"3318#\",\"contact_phone\":\"555-0163\"}]"
+        },
+        {
+          "request": "POST /functions/v1/add-carer  (a carer, not a manager; the server function exists only after the fix)",
+          "response": "404 Function not found. Check that the function has a name and that it is enabled. If you adde..."
         }
       ]
     },
@@ -39,11 +43,15 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"618be131-d144-4a65-a7ec-3bc1b3de16e2\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"618be131-d144-4a65-a7ec-3bc1b3de..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"bff122ee-65a8-4470-baf3-8efacf4cfa56\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"bff122ee-65a8-4470-baf3-8efacf4c..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
           "response": "200 [{\"body\":\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"}]"
+        },
+        {
+          "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"5fe4fcb8-0cca-4cec-b30d-f1b4447e555b\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -78,6 +86,10 @@
         {
           "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
           "response": "200 [\"photo-1.jpg\"]"
+        },
+        {
+          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"278c37f1-f745-4713-8e32-8cba90cd6f1b\",\"version\":\"9b545112-80ae-419c-8984-8122ddfbb479\"}"
         }
       ]
     },
@@ -198,7 +210,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 604,
+    "guessesPerSecond": 602,
     "answered": 300,
     "tries": 300,
     "codeBits": 20
