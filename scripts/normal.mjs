@@ -133,6 +133,14 @@ export async function normal(ctx, { quiet = false } = {}) {
     return 'session restored';
   });
 
+  await journey('Manager and carer still see their agency colleagues', async () => {
+    const boss = await signedIn('manager');
+    const { data } = await boss.app.supabase.supabase.auth.getSession();
+    const staff = await call('GET', '/rest/v1/profiles?select=full_name,role', { token: data.session.access_token });
+    expect(staff.data.length > 1, `expected more than one colleague, got ${staff.data.length}`);
+    return `${staff.data.length} profiles visible to the manager`;
+  });
+
   await journey('A visit link opens that visit and changes nothing', async () => {
     const { app } = await signedIn('carer');
     const before = (await app.api.getVisit(IDS.visit1)).visit.status;
@@ -154,6 +162,12 @@ export function print(results) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { prepare } = await import('./lib/prepare.mjs');
-  const results = await normal(await prepare('current'));
+  const { stopStack } = await import('./lib/env.mjs');
+  let results;
+  try {
+    results = await normal(await prepare('current'));
+  } finally {
+    stopStack();
+  }
   if (results.some((r) => !r.pass)) process.exitCode = 1;
 }

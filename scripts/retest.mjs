@@ -29,7 +29,9 @@ function save(file, command, version, body) {
   fs.writeFileSync(path.join(OUT, file), head + redact(body).trimEnd() + '\n');
 }
 
-const only = process.argv.slice(2);
+const args = process.argv.slice(2);
+const reportOnly = args.includes('--report-only');
+const only = args.filter((a) => a !== '--report-only');
 const refs = only.length ? only : ['vulnerable', 'fixed'];
 const summary = [];
 let failed = false;
@@ -95,7 +97,14 @@ try {
   stopStack();
 }
 
-const text = `${summary.join('\n')}\n\n${failed ? 'FAILED: results differ from what is expected' : 'As expected'}`;
+const note =
+  'Note on F-04: the first fix for F-04 was incomplete. It read the caller\'s own identity ' +
+  'correctly, but still ran the export query with the service-role key, which ignores row ' +
+  'level security, so a carer who had moved to another agency, or been removed outright, ' +
+  'could still pull the old agency\'s visits. A second reviewer found this; it is closed in ' +
+  'a second fix (commit ff6aded) that runs the export under the caller\'s own token instead.';
+
+const text = `${summary.join('\n')}\n\n${note}\n\n${failed ? 'FAILED: results differ from what is expected' : 'As expected'}`;
 console.log(`\n${text}`);
 if (!only.length) save('retest-summary.txt', 'npm run retest', 'both tags', text);
-if (failed) process.exitCode = 1;
+if (failed && !reportOnly) process.exitCode = 1;

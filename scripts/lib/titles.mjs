@@ -11,4 +11,8 @@ export const TITLES = {
   'F-11': 'Tokens, door codes and health notes are written to the device log',
   'F-16': 'The Android app allows unencrypted traffic',
   'F-17': 'Android backup is on and the app asks for permissions it does not use',
+  'F-13': 'A client family account can list every staff member in the agency',
+  'F-07': 'A carer keeps a client\'s door code long after their last visit is done',
+  'F-14': 'A care note can be saved with a false date or another visit\'s photo',
+  'F-10': 'Signup accepts a weak password with no email confirmation',
 };
