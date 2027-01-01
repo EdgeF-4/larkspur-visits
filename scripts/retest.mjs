@@ -101,7 +101,7 @@ const note =
   'Note on F-04: the first fix for F-04 was incomplete. It read the caller\'s own identity ' +
   'correctly, but still ran the export query with the service-role key, which ignores row ' +
   'level security, so a carer who had moved to another agency, or been removed outright, ' +
-  'could still pull the old agency\'s visits. A second reviewer found this; it is closed in ' +
+  'could still pull the old agency\'s visits. A second pass found this; it is closed in ' +
   'a second fix (commit "Fix F-04 (round 2)") that runs the export under the caller\'s own token instead.';
 
 const text = `${summary.join('\n')}\n\n${note}\n\n${failed ? 'FAILED: results differ from what is expected' : 'As expected'}`;

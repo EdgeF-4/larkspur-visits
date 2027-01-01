@@ -264,7 +264,7 @@ export async function attack(ctx, { quiet = false } = {}) {
     return backup !== 'false' || extra.length > 0;
   });
 
-  // Found by a second reviewer, not planted: S12 in the review.
+  // Found in the second pass, not planted: S12 in the review.
   await finding('F-13', async (note) => {
     const res = await call('GET', '/rest/v1/profiles?select=full_name,role', { token: family.token });
     note('GET /rest/v1/profiles  (one client family account)', sameAsVulnerable(res));

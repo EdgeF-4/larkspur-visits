@@ -8,7 +8,7 @@ export const EXCERPTS = {
 -const admin = createClient(SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_SERVICE_KEY!, {
 ...
 +  const { data, error } = await supabase.functions.invoke('add-carer', {
-+    body: { email, password, fullName },`, more: 'The new server function checks that the caller is a manager. The signing secret was rotated, so the key in old copies of the app is dead.' },
++    body: { email, password, fullName },`, more: 'The new server function checks that the caller is a manager. Taking the key out of the code is half the fix: the copy people already downloaded still works until the signing secret is changed. Each test run here starts with a new secret. In a live app that change also ends the old public key, so installed copies stop working until they update. Release the new version first, then change the secret.' },
   'F-02': { show: [0, 1], file: 'supabase/migrations/20260102000001_fix_f02_client_access.sql', lines: `
 +alter table public.client_access enable row level security;
 +revoke all on public.client_access from anon;
@@ -26,7 +26,7 @@ export const EXCERPTS = {
 +  const userId = (await who.json()).id;
 ...
 -  const res = await fetch(query, { headers: { apikey: serviceKey, authorization: \`Bearer \${serviceKey}\` } });
-+  const res = await fetch(query, { headers: { apikey: anonKey, authorization } });`, more: 'The first fix changed only who the caller could claim to be. The second review showed that a carer who had left an agency still got its visits, because the query ran with the server key. The last line above is what closed it.' },
++  const res = await fetch(query, { headers: { apikey: anonKey, authorization } });`, more: 'The first fix changed only who the caller could claim to be. The second pass showed that a carer who had left an agency still got its visits, because the query ran with the server key. The last line above is what closed it.' },
   'F-03': { show: [0, 2], file: 'supabase/migrations/20260102000003_fix_f03_private_photos.sql', lines: `
 +update storage.buckets
 +set public = false, file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png']
@@ -68,9 +68,12 @@ export const EXCERPTS = {
   'F-13': { show: [0], file: 'supabase/migrations/20260103000001_fix_f13_profiles_scope.sql', lines: `
 +    id = auth.uid()
 +    or (agency_id = public.my_agency() and public.my_role() in ('manager', 'carer'))` },
-  'F-07': { show: [0], file: 'supabase/migrations/20260103000002_fix_f07_door_code_window.sql', lines: `
-+            where v.client_id = c.id and v.carer_id = auth.uid()
-+              and v.starts_at > now() - interval '14 days'))`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer can still read the notes and photos of visits they made themselves.' },
+  'F-07': { show: [0], file: 'supabase/migrations/20260104000001_fix_f07_keep_visit_history.sql', lines: `
++      where v.client_id = p_client and v.carer_id = auth.uid()
++        and v.starts_at > now() - interval '14 days'))
+...
++create policy "people who visit this home now read its access details" on public.client_access
++  for select to authenticated using (public.can_enter_home(client_id));`, more: 'On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it. It covers the door code and contact only: a carer still sees who they visited, and their own notes and photos. The first version of this fix got that wrong. It hid the client's name on older visits too, which broke the timesheet of an earlier month. A later check caught it, and that timesheet is now one of the everyday journeys.' },
   'F-14': { show: [0, 1], file: 'supabase/migrations/20260103000003_fix_f14_note_integrity.sql', lines: `
 +  new.created_at := now();
 +  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then

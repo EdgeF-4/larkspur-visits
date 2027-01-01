@@ -35,6 +35,11 @@ const total = ranked.length;
 const extra = total - PLANTED;
 const count = (sev) => ranked.filter((f) => f.severity === sev).length;
 const date = before.date.slice(0, 10);
+const day = new Date(before.date).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const passed = fs.readFileSync(path.join(EVIDENCE, 'normal-fixed.txt'), 'utf8').match(/(\d+) of (\d+) journeys pass/);
+if (passed[1] !== passed[2]) throw new Error('evidence/normal-fixed.txt: not every journey passes');
+const Journeys = { 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen' }[passed[1]];
+const tag = (data) => data.version.match(/\((\w+)\)/)[1];
 
 // Every + and - line in the excerpts must be a line of the real diff.
 function diffOf(id) {
@@ -152,14 +157,23 @@ const report = h`
 <div class="say"><h1>Anyone on the internet could read the door codes.</h1>
 <div class="switch" role="group" aria-label="Show the street"><button type="button" aria-pressed="true">First build: ${total} open</button><button type="button" aria-pressed="false">After fixes: 0 open</button></div></div>
 ${street}
-<div class="caption"><span class="pick">Each front door is one security flaw. The wider it stands, the worse the flaw.</span><span class="dim">${total} attacks, run on the first build and again after the fixes.</span></div>
+<div class="caption"><span class="pick">Each front door is one security flaw. The wider it stands, the worse the flaw.</span><span class="dim">The same test for each flaw, before and after the fixes.</span></div>
 </header>
 <main><section class="ask3"><div><h2>What the carer sees</h2><img class="phone" src="img/fixed/visit.png" alt="The visit screen of the app: Mrs. Adeyemi's front door, her door code and a care note with a photo"></div>
 ${stranger}</section>
 <div class="text">
 <p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All ${total} findings are fixed, and the same attacks now fail.</p>
-<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes that a second reviewer found in the version already called fixed.</p>
+<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes, found in a second pass over the version already called fixed.</p>
 ${list(ranked)}
+
+<table class="about"><tbody>
+<tr><th>Tested</th><td>The Android app, and the back end it talks to: database rules, server functions, photo storage, sign-up and sign-in</td></tr>
+<tr><th>Left out</th><td>iOS, native libraries, load, Supabase's own code</td></tr>
+<tr><th>Versions</th><td>First build <span class="mono">${tag(before)}</span>, fixed build <span class="mono">${tag(after)}</span></td></tr>
+<tr><th>Date</th><td>${day}</td></tr>
+<tr><th>By</th><td>Edge, who also built the demo. In paid work the app is yours and nothing is planted</td></tr>
+<tr><th>Severity</th><td>CVSS 3.1 base score. Critical from 9.0, High from 7.0, Medium from 4.0, Low below that</td></tr>
+</tbody></table>
 
 <div class="keep"><h2>Still open</h2>
 <p>The fixes close the findings. They do not make the app finished. Measured against ${MASVS_VERSION}, ${masvs('after', 'pass')} of 24 controls pass now (${masvs('before', 'pass')} did before), and these do not:</p>
@@ -170,11 +184,11 @@ ${list(ranked)}
 </ul></div>
 
 <h2>How it was tested</h2>
-<p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. Eleven everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
+<p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. ${Journeys} everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
 <p>The app itself was read, not run: the exported Android JavaScript bundle and the generated Android project. The session, log and link findings run the app's own modules in Node, with stand-ins for the phone's storage and log.</p>
 <p>As a last check, each fix was taken out again on its own. Each time, exactly that one finding came back.</p>
 
-<h2>Findings</h2>
+<h2 class="newpage">Findings</h2>
 <p>Most severe first. Each one shows the request, the answer before and after the fix, and the lines that changed. Long answers are cut, and error answers are shown as status and message; the full ones are in <span class="mono">evidence/</span>. All keys belong to a local test stack.</p>
 ${join(ranked.map(finding))}
 
@@ -202,7 +216,7 @@ const writeup = h`
 <header class="opening">
 <p class="own">Larkspur Visits. Own demo project, not client work. The company and the people are invented.</p>
 <div class="say"><h1>Anyone on the internet could read the door codes.</h1></div>
-<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: ${total} flaws, ${total} doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same ${total} attacks, 0 get in.</figcaption></figure></div>
+<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: ${total} flaws, ${total} doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same ${total} tests, 0 doors open.</figcaption></figure></div>
 </header><main class="text">
 <p>Larkspur Visits is an Expo and Supabase app that tells home carers where to go and how to get in. In the first build, one request with no sign-in was enough:</p>
 <dl class="ex"><dt>Ask</dt><dd>${taken.request}</dd><dt>Before</dt><dd class="open">${answer(taken.response)}</dd><dt>After</dt><dd class="closed">${answer(now.response)}</dd></dl>
@@ -210,9 +224,9 @@ const writeup = h`
 <ul>
 <li>Took the Android bundle apart, and found the master database key inside it.</li>
 <li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
-<li>Fixed each flaw, then ran the same attacks again. Eleven everyday journeys still pass.</li>
+<li>Fixed each flaw, then ran the same attacks again. ${Journeys} everyday journeys still pass.</li>
 <li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
-<li>Had a second reviewer attack the fixed version. That found ${extra} more real flaws and one fix that was only half a fix. Those are closed too.</li>
+<li>Attacked the fixed version in a second pass, started without the notes of the first. That found ${extra} more real flaws and one fix that was only half a fix. Those are closed too.</li>
 </ul>
 <h2>The ${count('Critical') + count('High')} that matter most</h2>
 ${list(ranked.filter((f) => f.base >= 7))}

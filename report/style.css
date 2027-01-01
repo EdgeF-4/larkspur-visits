@@ -8,7 +8,8 @@
 /* The street at dusk: brick, brass numbers, light from an open hall, and the green lamp of a locked keypad. */
 :root { --brick: #231a1c; --deep: #1a1214; --line: #554347; --text: #f5eee6; --dim: #c6b6b1; --brass: #e9bd62; --open: #ffb469; --closed: #8fd9ae; }
 
-@page { size: Letter; margin: 15mm 17mm 16mm; background: #231a1c; }
+@page { size: Letter; margin: 15mm 17mm 16mm; }
+@page night { size: Letter; margin: 15mm 17mm 16mm; background: #231a1c; }
 
 * { box-sizing: border-box; }
 html { background: var(--brick); scroll-behavior: smooth; }
@@ -77,7 +78,7 @@ td:last-child, th:last-child { padding-right: 0; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 
-.finding { break-inside: avoid; border-top: 1px solid var(--line); padding: 30px 0 8px; margin-top: 34px; scroll-margin-top: 10px; display: grid; grid-template-columns: 104px 1fr; gap: 0 28px; }
+.finding { border-top: 1px solid var(--line); padding: 30px 0 8px; margin-top: 34px; scroll-margin-top: 10px; display: grid; grid-template-columns: 104px 1fr; gap: 0 28px; }
 .leaf { margin: 0; }
 .leaf span { display: block; aspect-ratio: 52 / 90; background-size: 1820% auto; }
 .leaf span.was { background-image: url('img/street-open.jpg'); }
@@ -91,7 +92,11 @@ thead { display: table-header-group; }
 .diff .add { color: var(--closed); }
 .diff .del { color: var(--open); }
 .refs { overflow-wrap: anywhere; font-size: 16px; color: var(--dim); }
-.keep { break-inside: avoid; }
+.keep, .head, .ex, .diff, .leaf { break-inside: avoid; }
+.head, .ex { break-after: avoid; }
+.about { margin: 34px 0 0; }
+.about th { width: 7em; }
+.about td { white-space: normal; }
 h2 { break-after: avoid; }
 .res { width: 7.2em; }
 
@@ -120,7 +125,7 @@ h2 { break-after: avoid; }
   .ask3, .ask3 > :first-child { grid-template-columns: 1fr; gap: 0; }
   .ask3 { margin: 46px 0 60px; padding: 0 18px; }
   .ask3 > * { margin-bottom: 44px; }
-  .ask3 .phone { width: 100%; height: 380px; order: 2; }
+  .ask3 .phone { width: 100%; height: 380px; }
   .text { padding: 0 18px; }
   h2 { font-size: 27px; margin-top: 60px; }
   .verdict { font-size: 21px; }
@@ -131,6 +136,7 @@ h2 { break-after: avoid; }
   .head { flex-direction: column; gap: 4px; }
   .ex { grid-template-columns: 1fr; gap: 0; }
   .ex dd { margin-bottom: 8px; }
+  .ask3 h2 { margin-top: 0; }
   .list thead, .masvs thead { display: none; }
   .list tr { display: grid; grid-template-columns: 2.4em 1fr; border-bottom: 1px solid var(--line); padding: 10px 0; }
   .list td { border: 0; padding: 0; }
@@ -141,6 +147,8 @@ h2 { break-after: avoid; }
 }
 
 @media print {
+  /* The report is printed and passed round a table: ink on paper. The one-page summary is read on a screen and stays dark. */
+  body:not(.onepage) { --brick: #fff; --deep: #f6f1ea; --line: #d3c6bf; --text: #231a1c; --dim: #6a5a5a; --brass: #8a5a00; --open: #a63c00; --closed: #0f6a43; }
   body { padding: 0; font-size: 11pt; line-height: 1.42; }
   .text, .opening, .ask3 { max-width: none; padding: 0; margin: 0; }
   h1 { font-size: 27pt; max-width: none; }
@@ -172,7 +180,9 @@ h2 { break-after: avoid; }
   th, td { padding-top: 3.6pt; padding-bottom: 3.6pt; }
   .masvs { font-size: 9.6pt; line-height: 1.34; }
   .newpage { break-before: page; margin-top: 0; }
-  .onepage { font-size: 10pt; line-height: 1.38; }
+  html:has(.onepage) { background: #231a1c; }
+  html:not(:has(.onepage)) { background: #fff; }
+  .onepage { page: night; font-size: 10pt; line-height: 1.38; }
   .onepage h1 { font-size: 23pt; }
   .onepage h2 { font-size: 12.5pt; margin: 11pt 0 5pt; }
   .onepage li { margin-bottom: 2pt; }

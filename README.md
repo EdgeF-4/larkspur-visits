@@ -18,11 +18,11 @@ The report a client would read: **[report/REPORT.pdf](report/REPORT.pdf)**
 - `supabase/`: the Postgres schema, row level security policies, and
   two edge functions, as migrations.
 - Two tags: `vulnerable` (the app as first built, sixteen flaws live: twelve
-  planted for this exercise, plus four real ones a second reviewer found and
-  that were never planted) and `fixed` (all sixteen fixed, in commits
+  planted for this exercise, plus four real ones that were never planted, found
+  in a second pass started without the notes of the first) and `fixed` (all sixteen fixed, in commits
   named `Fix F-xx: ...`).
 - `scripts/`: the test harness: `attack.mjs` (tries each flaw and
-  prints OPEN/CLOSED with the real request and response), `normal.mjs` (eleven
+  prints OPEN/CLOSED with the real request and response), `normal.mjs` (twelve
   ordinary user journeys, must pass on both tags), `retest.mjs` (runs both of
   the above on both tags, builds the Android bundle and manifest, exports
   screenshots, and fails if a result does not match what the report says).
@@ -101,7 +101,7 @@ CVSS 3.1 base scores are computed with `ae-cvss-calculator`
 Mutation check (`npm run mutation`, evidence/mutation.txt): for every finding,
 its own fix was undone in a throwaway copy of `fixed` and the attack script
 was run again. All 16 isolate: exactly that finding reopens and no other.
-F-02 and F-05 add functions that later migrations use, so for those two the
+F-02, F-05 and F-07 are used or extended by later migrations, so for those three the
 open access is put back by one extra migration instead of removing the commit.
 
 ## MASVS coverage

@@ -31,11 +31,11 @@ const findingsSection = `| # | Severity | CVSS 3.1 | Finding |
 ${rows}
 
 All ${FINDINGS.length}: **OPEN** on \`vulnerable\`, **CLOSED** on \`fixed\` (${PLANTED} were
-planted for this exercise; a second review of the fixed build found ${foundBySecondReviewer}
+planted for this exercise; a second pass over the fixed build found ${foundBySecondReviewer}
 more, real ones that were never planted, also present on \`vulnerable\`), measured
 by \`npm run retest\` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
 evidence/retest-summary.txt; the F-04 row there also explains a first fix that
-was incomplete, caught by a second reviewer, and closed by a second fix). Normal
+was incomplete, caught in the second pass, and closed by a second fix). Normal
 user journeys pass on both tags (evidence/normal-vulnerable.txt,
 evidence/normal-fixed.txt). Also checked, same method, and found fine: ${fineList}
 (see REPORT.pdf, "Looks wrong, is fine").`;
