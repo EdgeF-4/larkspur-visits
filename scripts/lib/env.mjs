@@ -34,7 +34,7 @@ export function run(cmd, args, opts = {}) {
   }
 }
 
-const SOURCES = ['app', 'src', 'supabase', 'app.json', 'package.json', 'package-lock.json', 'tsconfig.json', '.env.example'];
+export const SOURCES = ['app', 'src', 'supabase', 'app.json', 'package.json', 'package-lock.json', 'tsconfig.json', '.env.example'];
 
 // Copy one version of the app (a git ref, or the working tree) into .work/src/<name>.
 export function checkout(name, ref) {

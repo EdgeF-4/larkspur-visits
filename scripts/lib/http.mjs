@@ -25,8 +25,12 @@ export async function login(call, email, password) {
 
 // Reads the confirmation mail Mailpit caught for this address and visits the
 // link in it, the same as a person clicking it, so a brand new signup
-// finishes email confirmation before the test signs in.
+// finishes email confirmation before the test signs in. On a build where
+// email confirmation is not turned on at all (the vulnerable build, before
+// the F-10 fix), there is no local mail server to read and nothing to
+// confirm, so this does nothing.
 export async function confirmSignup(mailUrl, email) {
+  if (!mailUrl) return;
   for (let tries = 0; tries < 30; tries++) {
     const list = await fetch(`${mailUrl}/api/v1/search?query=to:${encodeURIComponent(email)}`).then((r) => r.json());
     const found = list.messages?.[0];

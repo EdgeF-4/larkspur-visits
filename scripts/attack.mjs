@@ -117,7 +117,10 @@ export async function attack(ctx, { quiet = false } = {}) {
     const joined = await call('POST', '/rest/v1/rpc/redeem_invite', { token: carer.token, body: { p_code: code } });
     const movedExport = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { month: MONTH } });
     note('POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)', `joined=${joined.data} -> ${sameAsVulnerable(movedExport)}`);
-    if (leaked(movedExport)) open = true;
+    // Only meaningful once the carer has genuinely moved agencies; otherwise
+    // their own, unmoved agency's clients can share a name with the check
+    // below for an unrelated reason, which is not this finding.
+    if (joined.data === true && leaked(movedExport)) open = true;
     await call('PATCH', `/rest/v1/profiles?id=eq.${users.carer}`, { ...service, body: { agency_id: null, role: null } });
     const removedExport = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { month: MONTH } });
     note('POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)', sameAsVulnerable(removedExport));
