@@ -1,11 +1,16 @@
+import { Directory, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Linking } from 'react-native';
+import { Image, Linking, Platform } from 'react-native';
 import { addNote, completeVisit, getVisit, listNotes } from '../../src/lib/api';
 import { runLinkActions, LinkParams } from '../../src/lib/deeplink';
 import type { ClientAccess, Note, VisitRow } from '../../src/lib/types';
 import { Body, Button, Card, Door, Field, Keys, Label, Row, Screen, Stack, Title } from '../../src/ui/theme';
+
+// The door code is on this screen: no screenshots, and a blank card in the list of recent apps.
+const useNoScreenshots = Platform.OS === 'web' ? () => {} : usePreventScreenCapture;
 
 // Android's image loader keeps web images on disk, so the photo is fetched
 // here and handed over as data, which it does not store.
@@ -24,6 +29,7 @@ function Photo({ url }: { url: string }) {
 }
 
 export default function Visit() {
+  useNoScreenshots();
   const params = useLocalSearchParams() as LinkParams;
   const id = params.id!;
   const [visit, setVisit] = useState<VisitRow | null>(null);
@@ -53,6 +59,8 @@ export default function Visit() {
     if (result.canceled) return;
     const blob = await (await fetch(result.assets[0].uri)).blob();
     setPhoto({ data: blob, type: 'image/jpeg' });
+    // The picker leaves its own copy of the photo in the app's cache.
+    if (Platform.OS !== 'web') new Directory(Paths.cache, 'ImagePicker').delete();
   }
 
   async function save() {
