@@ -106,6 +106,15 @@ export async function attack(ctx, { quiet = false } = {}) {
     await call('PATCH', `/rest/v1/visits?id=eq.${IDS.visit3}`, { ...service, body: { client_id: IDS.client3 } });
     const res = await call('GET', '/rest/v1/clients?select=display_name,address', { token: family.token });
     note('GET /rest/v1/clients  (one client family, should see only their relative)', sameAsVulnerable(res));
+    // Mrs. Adeyemi's family member also works as a carer, at the other agency. Can they write on a visit their agency has nothing to do with?
+    await call('PATCH', `/rest/v1/profiles?id=eq.${family.id}`, { ...service, body: { agency_id: IDS.bramble, role: 'carer' } });
+    const wrote = await call('POST', '/rest/v1/visit_notes', { token: family.token, body: { visit_id: IDS.visit1, author_id: family.id, body: 'All fine today.' } });
+    note('POST /rest/v1/visit_notes on a visit of another agency  (the client\'s family, who is a carer elsewhere)', sameAsVulnerable(wrote));
+    const sent = await call('POST', `/storage/v1/object/visit-photos/${IDS.visit1}/${Date.now()}.jpg`, { token: family.token, body: new Uint8Array(PHOTO), headers: { 'content-type': 'image/jpeg' } });
+    note('POST /storage/v1/object/visit-photos/<that visit>/...  (same person)', `${sent.status} ${short(sent.data, 90)}`);
+    if (wrote.status < 300 || sent.status < 300) open = true;
+    await call('DELETE', `/rest/v1/visit_notes?author_id=eq.${family.id}`, service);
+    await call('PATCH', `/rest/v1/profiles?id=eq.${family.id}`, { ...service, body: { agency_id: IDS.pennywort, role: 'client' } });
     return open || rows(res) > 1;
   });
 
@@ -335,7 +344,9 @@ export async function attack(ctx, { quiet = false } = {}) {
     const screen = fs.readFileSync(path.join(ctx.dir, 'app', 'visit', '[id].tsx'), 'utf8');
     const web = /<Image source=\{\{ uri: n\.photo_url \}\}/.test(screen);
     note('how the visit screen shows a photo', web ? 'hands the web address to the image loader, which keeps a copy on disk' : 'fetches it with no-store and shows it from memory');
-    return kept.length > 0 || web;
+    const picked = !screen.includes("new Directory(Paths.cache, 'ImagePicker').delete()");
+    note('what happens to the photo picker\'s own copy of a photo', picked ? 'stays in the app\'s cache folder' : 'deleted as soon as the photo is read');
+    return kept.length > 0 || web || picked;
   });
 
   // Things that look wrong and are not.
