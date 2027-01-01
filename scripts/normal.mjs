@@ -68,6 +68,24 @@ export async function normal(ctx, { quiet = false } = {}) {
     return `${out.rows.length} rows`;
   });
 
+  await journey('Carer exports the timesheet of two months ago, with the clients named', async () => {
+    const then = new Date();
+    then.setUTCMonth(then.getUTCMonth() - 2, 15);
+    const move = (starts_at) => call('PATCH', `/rest/v1/visits?id=eq.${IDS.visit2}`, { ...service, body: { starts_at } });
+    const was = (await call('GET', `/rest/v1/visits?id=eq.${IDS.visit2}&select=starts_at`, service)).data[0].starts_at;
+    await move(then.toISOString());
+    try {
+      const { app } = await signedIn('carer');
+      const out = await app.api.exportMyVisits(then.toISOString().slice(0, 7));
+      expect(out.rows.length === 1 && out.rows[0].client === 'Mr. Holloway', `got ${JSON.stringify(out.rows)}`);
+      const listed = (await app.api.listVisits()).find((v) => v.id === IDS.visit2);
+      expect(listed.clients?.display_name === 'Mr. Holloway', 'the visit list lost the client name');
+    } finally {
+      await move(was);
+    }
+    return '1 row, client named';
+  });
+
   await journey('Family member sees the visit to their relative', async () => {
     const { app } = await signedIn('family');
     const visits = await app.api.listVisits();

@@ -42,7 +42,10 @@ create policy "mutation: open again" on public.visit_notes for select to authent
   'F-16': { commit: 'Fix F-16:' },
   'F-17': { commit: 'Fix F-17:' },
   'F-13': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000001_fix_f13_profiles_scope.sql'] },
-  'F-07': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000002_fix_f07_door_code_window.sql'] },
+  // Two migrations carry this one, so the hole is put back at the end: access by any visit, however old.
+  'F-07': {
+    sql: `create policy "mutation: open again" on public.client_access for select to authenticated using (public.can_see_client(client_id));`,
+  },
   'F-14': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000003_fix_f14_note_integrity.sql'] },
   'F-10': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/config.toml'] },
 };
