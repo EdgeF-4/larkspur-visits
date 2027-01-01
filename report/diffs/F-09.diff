@@ -1,0 +1,73 @@
+commit 6297dbd5a9aecb6ee2176fca56c25d13481a8594
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-09: a link opens a screen and does nothing else
+
+diff --git a/src/lib/deeplink.ts b/src/lib/deeplink.ts
+index 72236ce..e16e654 100644
+--- a/src/lib/deeplink.ts
++++ b/src/lib/deeplink.ts
+@@ -1,5 +1,5 @@
+-// larkspur://visit/<id>?action=complete&next=<url>
+-// Reminder texts use these links, so a carer can finish a visit in one tap.
++// larkspur://visit/<id> opens a visit. Anyone can write such a link, so a link
++// never changes data, and it only leads to pages on our own help site.
+ export type LinkParams = { id?: string; action?: string; next?: string };
+ 
+ export type LinkActions = {
+@@ -7,8 +7,15 @@ export type LinkActions = {
+   openUrl: (url: string) => Promise<unknown>;
+ };
+ 
++const HELP_HOSTS = ['help.larkspur.example'];
++
++export function safeNext(next: string): string | null {
++  const match = /^https:\/\/([a-z0-9.-]+)(\/[^\s\\]*)?$/.exec(next);
++  return match && HELP_HOSTS.includes(match[1]) ? next : null;
++}
++
++// actions.complete is deliberately unused: "Mark visit done" is a button.
+ export async function runLinkActions(params: LinkParams, actions: LinkActions) {
+-  if (!params.id) return;
+-  if (params.action === 'complete') await actions.complete(params.id);
+-  if (params.next) await actions.openUrl(params.next);
++  const url = params.next ? safeNext(params.next) : null;
++  if (url) await actions.openUrl(url);
+ }
+diff --git a/test/unit/deeplink.test.mjs b/test/unit/deeplink.test.mjs
+new file mode 100644
+index 0000000..8d4526d
+--- /dev/null
++++ b/test/unit/deeplink.test.mjs
+@@ -0,0 +1,30 @@
++// F-09
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { emptyDevice, load } from './load.mjs';
++
++const { runLinkActions, safeNext } = await load('src/lib/deeplink.ts', emptyDevice());
++
++test('a link never completes a visit', async () => {
++  const calls = [];
++  await runLinkActions(
++    { id: 'x', action: 'complete' },
++    { complete: async () => calls.push('complete'), openUrl: async () => calls.push('open') },
++  );
++  assert.deepEqual(calls, []);
++});
++
++test('only our own help site can be opened', () => {
++  assert.equal(safeNext('https://help.larkspur.example/visits'), 'https://help.larkspur.example/visits');
++  for (const bad of [
++    'https://larkspur-login.invalid/signin',
++    'http://help.larkspur.example/',
++    'https://help.larkspur.example.evil.invalid/',
++    'https://help.larkspur.example@evil.invalid/',
++    'https://evil.invalid\\@help.larkspur.example/',
++    'javascript:alert(1)',
++    'intent://scan/#Intent;end',
++  ]) {
++    assert.equal(safeNext(bad), null, bad);
++  }
++});

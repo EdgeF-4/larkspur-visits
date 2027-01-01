@@ -1,0 +1,58 @@
+commit 750e6fbee0a64ea87630860ec70bea4184029edf
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-03: private photo storage with short-lived signed links
+
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index 939a787..ce4daf8 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -78,12 +78,14 @@ export async function listNotes(visitId: string): Promise<Note[]> {
+     .eq('visit_id', visitId)
+     .order('created_at');
+   if (error) throw error;
+-  return data.map((n) => ({
+-    ...n,
+-    photo_url: n.photo_path
+-      ? supabase.storage.from('visit-photos').getPublicUrl(n.photo_path).data.publicUrl
+-      : null,
+-  }));
++  // Photo links are signed for this user and stop working after five minutes.
++  return Promise.all(
++    data.map(async (n) => {
++      if (!n.photo_path) return { ...n, photo_url: null };
++      const signed = await supabase.storage.from('visit-photos').createSignedUrl(n.photo_path, 300);
++      return { ...n, photo_url: signed.data?.signedUrl ?? null };
++    }),
++  );
+ }
+ 
+ export async function addNote(visitId: string, body: string, photo?: { data: ArrayBuffer | Blob; type: string }) {
+diff --git a/supabase/migrations/20260102000003_fix_f03_private_photos.sql b/supabase/migrations/20260102000003_fix_f03_private_photos.sql
+new file mode 100644
+index 0000000..c13f792
+--- /dev/null
++++ b/supabase/migrations/20260102000003_fix_f03_private_photos.sql
+@@ -0,0 +1,21 @@
++-- F-03: the bucket was public and anyone could list and upload.
++update storage.buckets
++set public = false, file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png']
++where id = 'visit-photos';
++
++drop policy "anyone can view photos" on storage.objects;
++drop policy "staff upload photos" on storage.objects;
++
++-- Files are stored as <visit id>/<name>.
++create function public.can_see_photo(p_name text) returns boolean
++language sql stable security definer set search_path = '' as $$
++  select exists (
++    select 1 from public.visits v
++    where v.id::text = split_part(p_name, '/', 1) and public.can_see_visit(v.id))
++$$;
++
++create policy "involved people view photos" on storage.objects
++  for select to authenticated using (bucket_id = 'visit-photos' and public.can_see_photo(name));
++create policy "staff on the visit upload photos" on storage.objects
++  for insert to authenticated
++  with check (bucket_id = 'visit-photos' and public.my_role() in ('carer', 'manager') and public.can_see_photo(name));

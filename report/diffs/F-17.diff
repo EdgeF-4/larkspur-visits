@@ -1,0 +1,35 @@
+commit 80b6bfc6d2492d3a872308af612ac3812df15f8f
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-17: no Android backup, and drop permissions the app does not use
+
+diff --git a/app.json b/app.json
+index a3f5061..fcba0c3 100644
+--- a/app.json
++++ b/app.json
+@@ -9,7 +9,14 @@
+     "backgroundColor": "#10131A",
+     "android": {
+       "package": "com.example.larkspurvisits",
+-      "versionCode": 1
++      "versionCode": 1,
++      "allowBackup": false,
++      "blockedPermissions": [
++        "android.permission.RECORD_AUDIO",
++        "android.permission.SYSTEM_ALERT_WINDOW",
++        "android.permission.READ_EXTERNAL_STORAGE",
++        "android.permission.WRITE_EXTERNAL_STORAGE"
++      ]
+     },
+     "ios": {
+       "bundleIdentifier": "com.example.larkspurvisits"
+@@ -22,7 +29,7 @@
+       "expo-router",
+       "expo-secure-store",
+       "expo-status-bar",
+-      "expo-image-picker",
++      ["expo-image-picker", { "microphonePermission": false, "cameraPermission": false }],
+       ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }]
+     ]
+   }

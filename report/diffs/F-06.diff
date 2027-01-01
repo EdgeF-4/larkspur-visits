@@ -1,0 +1,111 @@
+commit 8f93d2bfb11e7d31220efa714c32327147920748
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-06: long invite codes made on the server, 48 hour expiry, five tries per quarter hour
+
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index ce4daf8..a1f835d 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -1,6 +1,5 @@
+ import { supabase } from './supabase';
+ import { log } from './log';
+-import { makeInviteCode } from './invite';
+ import { withRetry } from './retry';
+ import type { Agency, ClientAccess, Note, Profile, VisitRow } from './types';
+ 
+@@ -117,14 +116,11 @@ export async function exportMyVisits(month: string) {
+   return data as { rows: { starts_at: string; client: string; address: string; notes: string[] }[] };
+ }
+ 
++// The server makes the code, so the phone cannot pick or predict it.
+ export async function createInvite(role: 'carer' | 'client') {
+-  const profile = await myProfile();
+-  const code = makeInviteCode();
+-  const { error } = await supabase
+-    .from('invites')
+-    .insert({ code, agency_id: profile.agency_id, role, created_by: profile.id });
++  const { data, error } = await supabase.rpc('create_invite', { p_role: role });
+   if (error) throw error;
+-  return code;
++  return data as string;
+ }
+ 
+ export async function redeemInvite(code: string): Promise<boolean> {
+diff --git a/src/lib/invite.ts b/src/lib/invite.ts
+deleted file mode 100644
+index 4727d6f..0000000
+--- a/src/lib/invite.ts
++++ /dev/null
+@@ -1,3 +0,0 @@
+-export function makeInviteCode() {
+-  return String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+-}
+diff --git a/supabase/migrations/20260102000004_fix_f06_invites.sql b/supabase/migrations/20260102000004_fix_f06_invites.sql
+new file mode 100644
+index 0000000..f1871a2
+--- /dev/null
++++ b/supabase/migrations/20260102000004_fix_f06_invites.sql
+@@ -0,0 +1,61 @@
++-- F-06: codes came from Math.random on the phone, six digits, with unlimited tries.
++alter table public.invites add column expires_at timestamptz not null default now() + interval '48 hours';
++delete from public.invites where used_by is null;
++
++create table public.invite_failures (
++  user_id uuid not null,
++  at timestamptz not null default now()
++);
++create index on public.invite_failures (user_id, at);
++alter table public.invite_failures enable row level security;
++revoke all on public.invite_failures from anon, authenticated;
++
++drop policy "manager makes invites" on public.invites;
++revoke insert, update, delete on public.invites from anon, authenticated;
++
++create function public.create_invite(p_role text) returns text
++language plpgsql security definer set search_path = '' as $$
++declare
++  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
++  bytes bytea := extensions.gen_random_bytes(12);
++  code text := '';
++begin
++  if public.my_role() is distinct from 'manager' then
++    raise exception 'managers only';
++  end if;
++  for i in 0..11 loop
++    -- 256 is a multiple of 32, so every symbol is equally likely
++    code := code || substr(alphabet, get_byte(bytes, i) % 32 + 1, 1);
++  end loop;
++  insert into public.invites (code, agency_id, role, created_by)
++  values (code, public.my_agency(), p_role, auth.uid());
++  return code;
++end $$;
++
++create or replace function public.redeem_invite(p_code text) returns boolean
++language plpgsql security definer set search_path = '' as $$
++declare inv public.invites%rowtype;
++begin
++  if auth.uid() is null then
++    raise exception 'sign in first';
++  end if;
++  -- one attempt at a time per account, so parallel requests cannot slip past the count
++  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
++  if (select count(*) from public.invite_failures
++      where user_id = auth.uid() and at > now() - interval '15 minutes') >= 5 then
++    raise exception 'too many attempts, try again later';
++  end if;
++  select * into inv from public.invites
++    where code = upper(p_code) and used_by is null and expires_at > now() for update;
++  if not found then
++    -- returned, not raised: an exception would roll this row back
++    insert into public.invite_failures (user_id) values (auth.uid());
++    return false;
++  end if;
++  update public.profiles set agency_id = inv.agency_id, role = inv.role where id = auth.uid();
++  update public.invites set used_by = auth.uid() where code = inv.code;
++  return true;
++end $$;
++
++revoke execute on function public.create_invite(text) from public, anon;
++grant execute on function public.create_invite(text) to authenticated;

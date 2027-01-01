@@ -1,0 +1,52 @@
+commit 25ad3611bd0ecf6b4a5c1ee48e730ad7e299e7d9
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:34 2027 +0000
+
+    Fix F-04: the export uses the signed-in user, not a user id from the request
+
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index 77563a7..939a787 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -110,10 +110,7 @@ export async function completeVisit(id: string) {
+ }
+ 
+ export async function exportMyVisits(month: string) {
+-  const { data: auth } = await supabase.auth.getUser();
+-  const { data, error } = await supabase.functions.invoke('visit-export', {
+-    body: { userId: auth.user!.id, month },
+-  });
++  const { data, error } = await supabase.functions.invoke('visit-export', { body: { month } });
+   if (error) throw error;
+   return data as { rows: { starts_at: string; client: string; address: string; notes: string[] }[] };
+ }
+diff --git a/supabase/functions/visit-export/index.ts b/supabase/functions/visit-export/index.ts
+index b56e4c1..0644a23 100644
+--- a/supabase/functions/visit-export/index.ts
++++ b/supabase/functions/visit-export/index.ts
+@@ -1,6 +1,7 @@
+ // Returns one carer's visits for a month, for their timesheet.
+ const url = Deno.env.get('SUPABASE_URL')!;
+ const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
++const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+ 
+ const cors = {
+   'access-control-allow-origin': '*',
+@@ -12,10 +13,13 @@ const reply = (body: unknown, status = 200) =>
+ 
+ Deno.serve(async (req) => {
+   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+-  const { userId, month } = await req.json();
+-  if (!/^[0-9a-f-]{36}$/.test(userId ?? '') || !/^\d{4}-\d{2}$/.test(month ?? '')) {
+-    return reply({ error: 'userId and month are required' }, 400);
+-  }
++  // Who is asking comes from their signed token, never from the request body.
++  const authorization = req.headers.get('authorization') ?? '';
++  const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, authorization } });
++  if (!who.ok) return reply({ error: 'sign in first' }, 401);
++  const userId = (await who.json()).id;
++  const { month } = await req.json();
++  if (!/^\d{4}-\d{2}$/.test(month ?? '')) return reply({ error: 'month is required' }, 400);
+   const from = new Date(`${month}-01T00:00:00Z`);
+   const to = new Date(from);
+   to.setUTCMonth(to.getUTCMonth() + 1);

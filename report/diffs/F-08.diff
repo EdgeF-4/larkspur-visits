@@ -1,0 +1,159 @@
+commit fb31dddafec3a1e1f5d04a4e63c82e26fc9e1482
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-08: keep the login session in the Keychain and Keystore
+
+diff --git a/src/lib/sessionStorage.ts b/src/lib/sessionStorage.ts
+new file mode 100644
+index 0000000..4f1ccf0
+--- /dev/null
++++ b/src/lib/sessionStorage.ts
+@@ -0,0 +1,56 @@
++// The login session lives in the Keychain or Keystore. A session is often larger
++// than one secure entry should be, so it is split into pieces.
++import AsyncStorage from '@react-native-async-storage/async-storage';
++import * as SecureStore from 'expo-secure-store';
++import { Platform } from 'react-native';
++
++const PIECE = 600; // characters; at most 1800 bytes
++const name = (key: string, part: string | number) => `${key.replace(/[^A-Za-z0-9._-]/g, '_')}.${part}`;
++
++async function remove(key: string) {
++  const count = Number((await SecureStore.getItemAsync(name(key, 'count'))) ?? 0);
++  await SecureStore.deleteItemAsync(name(key, 'count'));
++  for (let i = 0; i < count; i++) await SecureStore.deleteItemAsync(name(key, i));
++}
++
++async function write(key: string, value: string) {
++  await remove(key);
++  const count = Math.ceil(value.length / PIECE);
++  for (let i = 0; i < count; i++) {
++    await SecureStore.setItemAsync(name(key, i), value.slice(i * PIECE, (i + 1) * PIECE));
++  }
++  await SecureStore.setItemAsync(name(key, 'count'), String(count));
++}
++
++async function read(key: string) {
++  const count = Number((await SecureStore.getItemAsync(name(key, 'count'))) ?? 0);
++  if (!count) return null;
++  let value = '';
++  for (let i = 0; i < count; i++) {
++    const piece = await SecureStore.getItemAsync(name(key, i));
++    if (piece === null) return null;
++    value += piece;
++  }
++  return value;
++}
++
++const secure = {
++  async getItem(key: string) {
++    // Move a session saved by an older version, then delete the plain copy.
++    const old = await AsyncStorage.getItem(key);
++    if (old !== null) {
++      await write(key, old);
++      await AsyncStorage.removeItem(key);
++      return old;
++    }
++    return read(key);
++  },
++  setItem: write,
++  async removeItem(key: string) {
++    await AsyncStorage.removeItem(key);
++    await remove(key);
++  },
++};
++
++// The browser preview has no Keystore.
++export const sessionStorage = Platform.OS === 'web' ? AsyncStorage : secure;
+diff --git a/src/lib/supabase.ts b/src/lib/supabase.ts
+index 3310758..56bf028 100644
+--- a/src/lib/supabase.ts
++++ b/src/lib/supabase.ts
+@@ -1,5 +1,5 @@
+ import 'react-native-url-polyfill/auto';
+-import AsyncStorage from '@react-native-async-storage/async-storage';
++import { sessionStorage } from './sessionStorage';
+ import { createClient } from '@supabase/supabase-js';
+ 
+ export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+@@ -7,7 +7,7 @@ export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+ 
+ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+   auth: {
+-    storage: AsyncStorage,
++    storage: sessionStorage,
+     autoRefreshToken: true,
+     persistSession: true,
+     detectSessionInUrl: false,
+diff --git a/test/unit/load.mjs b/test/unit/load.mjs
+new file mode 100644
+index 0000000..9f470ab
+--- /dev/null
++++ b/test/unit/load.mjs
+@@ -0,0 +1,26 @@
++// Bundle one app module for Node, with native modules replaced by the stubs.
++import path from 'node:path';
++import { build } from 'esbuild';
++
++let n = 0;
++export async function load(file, device, define = {}) {
++  const stub = (name) => path.resolve('test/stubs', name);
++  const out = path.resolve('.work/unit', `${path.basename(file, '.ts')}-${process.pid}-${++n}.mjs`);
++  await build({
++    entryPoints: [file],
++    outfile: out,
++    bundle: true,
++    format: 'esm',
++    platform: 'node',
++    logLevel: 'silent',
++    define,
++    alias: {
++      '@react-native-async-storage/async-storage': stub('async-storage.mjs'),
++      'expo-secure-store': stub('secure-store.mjs'),
++      'react-native': stub('react-native.mjs'),
++    },
++  });
++  globalThis.__device = device;
++  return import(out);
++}
++export const emptyDevice = () => ({ plain: new Map(), secure: new Map() });
+diff --git a/test/unit/session-storage.test.mjs b/test/unit/session-storage.test.mjs
+new file mode 100644
+index 0000000..cef142e
+--- /dev/null
++++ b/test/unit/session-storage.test.mjs
+@@ -0,0 +1,33 @@
++// F-08
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { emptyDevice, load } from './load.mjs';
++
++const big = JSON.stringify({ refresh_token: 'r'.repeat(40), access_token: 'é'.repeat(5000) });
++
++test('a large session round-trips through secure storage only', async () => {
++  const device = emptyDevice();
++  const { sessionStorage } = await load('src/lib/sessionStorage.ts', device);
++  await sessionStorage.setItem('sb-x-auth-token', big);
++  assert.equal(await sessionStorage.getItem('sb-x-auth-token'), big);
++  assert.equal(device.plain.size, 0);
++  for (const value of device.secure.values()) assert.ok(Buffer.byteLength(value) <= 2048);
++});
++
++test('a session left in plain storage by an old build is moved and erased', async () => {
++  const device = emptyDevice();
++  device.plain.set('sb-x-auth-token', big);
++  const { sessionStorage } = await load('src/lib/sessionStorage.ts', device);
++  assert.equal(await sessionStorage.getItem('sb-x-auth-token'), big);
++  assert.equal(device.plain.size, 0);
++});
++
++test('signing out leaves nothing behind', async () => {
++  const device = emptyDevice();
++  const { sessionStorage } = await load('src/lib/sessionStorage.ts', device);
++  await sessionStorage.setItem('k', big);
++  await sessionStorage.setItem('k', 'short');
++  await sessionStorage.removeItem('k');
++  assert.equal(device.secure.size, 0);
++  assert.equal(await sessionStorage.getItem('k'), null);
++});

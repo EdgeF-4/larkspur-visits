@@ -1,0 +1,128 @@
+commit b83c1127cf146208e59fb93f08f1828d6be1cff2
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:34 2027 +0000
+
+    Fix F-01: take the master database key out of the app; add carers through a server function
+
+diff --git a/src/lib/admin.ts b/src/lib/admin.ts
+index d3f0db1..153c65d 100644
+--- a/src/lib/admin.ts
++++ b/src/lib/admin.ts
+@@ -1,24 +1,11 @@
+-import { createClient } from '@supabase/supabase-js';
+-import { SUPABASE_URL } from './supabase';
++import { supabase } from './supabase';
+ 
+-// Managers add carers from the Team screen. Creating a login needs the
+-// service key, so this client is only used by that screen.
+-const admin = createClient(SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_SERVICE_KEY!, {
+-  auth: { persistSession: false, autoRefreshToken: false },
+-});
+-
+-export async function addCarer(agencyId: string, email: string, password: string, fullName: string) {
+-  const { data, error } = await admin.auth.admin.createUser({
+-    email,
+-    password,
+-    email_confirm: true,
+-    user_metadata: { full_name: fullName },
++// Managers add carers from the Team screen. The server decides which agency the
++// new carer joins; agencyId is kept so the screen does not change.
++export async function addCarer(_agencyId: string, email: string, password: string, fullName: string) {
++  const { data, error } = await supabase.functions.invoke('add-carer', {
++    body: { email, password, fullName },
+   });
+   if (error) throw error;
+-  const update = await admin
+-    .from('profiles')
+-    .update({ agency_id: agencyId, role: 'carer', full_name: fullName })
+-    .eq('id', data.user.id);
+-  if (update.error) throw update.error;
+-  return data.user.id;
++  return (data as { id: string }).id;
+ }
+diff --git a/supabase/config.toml b/supabase/config.toml
+index aa3e6a4..5355bd6 100644
+--- a/supabase/config.toml
++++ b/supabase/config.toml
+@@ -42,3 +42,6 @@ enabled = true
+ 
+ [functions.visit-export]
+ verify_jwt = true
++
++[functions.add-carer]
++verify_jwt = true
+diff --git a/supabase/functions/add-carer/index.ts b/supabase/functions/add-carer/index.ts
+new file mode 100644
+index 0000000..ed45ab8
+--- /dev/null
++++ b/supabase/functions/add-carer/index.ts
+@@ -0,0 +1,47 @@
++// Creating a login needs the service key, so it happens here, on the server.
++// The caller must be a manager, and can only add carers to their own agency.
++const url = Deno.env.get('SUPABASE_URL')!;
++const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
++const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
++
++const cors = {
++  'access-control-allow-origin': '*',
++  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
++};
++const reply = (body: unknown, status = 200) =>
++  new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } });
++
++const asService = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' };
++
++Deno.serve(async (req) => {
++  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
++
++  const authorization = req.headers.get('authorization') ?? '';
++  const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, authorization } });
++  if (!who.ok) return reply({ error: 'sign in first' }, 401);
++  const callerId = (await who.json()).id;
++
++  const found = await fetch(`${url}/rest/v1/profiles?id=eq.${callerId}&select=role,agency_id`, { headers: asService });
++  const [caller] = await found.json();
++  if (caller?.role !== 'manager' || !caller.agency_id) return reply({ error: 'managers only' }, 403);
++
++  const { email, password, fullName } = await req.json();
++  if (typeof email !== 'string' || typeof password !== 'string' || password.length < 10) {
++    return reply({ error: 'an email and a password of 10 characters or more are required' }, 400);
++  }
++  const created = await fetch(`${url}/auth/v1/admin/users`, {
++    method: 'POST',
++    headers: asService,
++    body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: String(fullName ?? '') } }),
++  });
++  if (!created.ok) return reply({ error: 'could not create the account' }, 400);
++  const { id } = await created.json();
++
++  const updated = await fetch(`${url}/rest/v1/profiles?id=eq.${id}`, {
++    method: 'PATCH',
++    headers: asService,
++    body: JSON.stringify({ agency_id: caller.agency_id, role: 'carer' }),
++  });
++  if (!updated.ok) return reply({ error: 'could not set the role' }, 500);
++  return reply({ id });
++});
+diff --git a/test/unit/no-server-key.test.mjs b/test/unit/no-server-key.test.mjs
+new file mode 100644
+index 0000000..c19e9b8
+--- /dev/null
++++ b/test/unit/no-server-key.test.mjs
+@@ -0,0 +1,16 @@
++// F-01: nothing in the app code may read a server key.
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import test from 'node:test';
++
++const files = (dir) =>
++  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
++    e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)],
++  );
++
++test('app and src never mention a service key', () => {
++  for (const file of [...files('app'), ...files('src')]) {
++    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /SERVICE_(ROLE_)?KEY|service_role/, file);
++  }
++});

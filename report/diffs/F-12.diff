@@ -1,0 +1,51 @@
+commit 43c935cc49721028ed874cd60a9e2827ca692bd4
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-12: only the server can change an agency's plan
+
+diff --git a/app/team.tsx b/app/team.tsx
+index e143f86..390f8a7 100644
+--- a/app/team.tsx
++++ b/app/team.tsx
+@@ -1,5 +1,5 @@
+ import { useCallback, useEffect, useState } from 'react';
+-import { activatePro, createInvite, monthlyReport, myAgency } from '../src/lib/api';
++import { createInvite, monthlyReport, myAgency } from '../src/lib/api';
+ import { addCarer } from '../src/lib/admin';
+ import type { Agency } from '../src/lib/types';
+ import { Body, Button, Card, Field, Label, Screen, Title } from '../src/ui/theme';
+@@ -37,7 +37,7 @@ export default function Team() {
+             return `${r.done} of ${r.visits} visits done in ${month}`;
+           })} />
+         ) : (
+-          <Button title="Upgrade to Pro, $29 a month" onPress={() => run(async () => { await activatePro(); return 'Pro is on'; })} />
++          <Button title="Upgrade to Pro, $29 a month" onPress={() => run(async () => 'Pro switches on when the payment is confirmed')} />
+         )}
+       </Card>
+       <Label>Invite</Label>
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index a1f835d..60e345f 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -134,10 +134,3 @@ export async function monthlyReport(month: string) {
+   if (error) throw error;
+   return data as { visits: number; done: number };
+ }
+-
+-// Called when the checkout screen reports a successful payment.
+-export async function activatePro() {
+-  const agency = await myAgency();
+-  const { error } = await supabase.from('agencies').update({ plan: 'pro' }).eq('id', agency!.id);
+-  if (error) throw error;
+-}
+diff --git a/supabase/migrations/20260102000005_fix_f12_plan.sql b/supabase/migrations/20260102000005_fix_f12_plan.sql
+new file mode 100644
+index 0000000..450aa57
+--- /dev/null
++++ b/supabase/migrations/20260102000005_fix_f12_plan.sql
+@@ -0,0 +1,4 @@
++-- F-12: a manager could write the plan column. Only the payment webhook,
++-- which uses the server key, may change it now.
++revoke insert, update, delete on public.agencies from anon, authenticated;
++grant update (name) on public.agencies to authenticated;

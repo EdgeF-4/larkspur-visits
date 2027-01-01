@@ -1,0 +1,79 @@
+commit a54288fe37e4f715b2d39a9185cfab91f24b61a9
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 05:44:35 2027 +0000
+
+    Fix F-11: no tokens, codes or notes in the device log
+
+diff --git a/src/lib/api.ts b/src/lib/api.ts
+index 60e345f..b592ba6 100644
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -8,7 +8,7 @@ const VISIT_COLUMNS = 'id, starts_at, status, clients ( id, display_name, addres
+ export async function signIn(email: string, password: string) {
+   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+   if (error) throw error;
+-  log('auth', 'signed in', JSON.stringify(data.session));
++  log('auth', 'signed in');
+   return data.session;
+ }
+ 
+@@ -66,7 +66,7 @@ export async function getVisit(id: string): Promise<{ visit: VisitRow; access: C
+     .select('door_code, contact_name, contact_phone')
+     .eq('client_id', visit.clients!.id)
+     .maybeSingle();
+-  log('visit', 'opened', visit.clients, access.data);
++  log('visit', 'opened', { visit: id });
+   return { visit, access: access.data as ClientAccess | null };
+ }
+ 
+@@ -102,7 +102,7 @@ export async function addNote(visitId: string, body: string, photo?: { data: Arr
+     .from('visit_notes')
+     .insert({ visit_id: visitId, author_id: profile.id, body, photo_path: photoPath });
+   if (error) throw error;
+-  log('note', 'saved', visitId, body);
++  log('note', 'saved', { visit: visitId });
+ }
+ 
+ export async function completeVisit(id: string) {
+diff --git a/src/lib/log.ts b/src/lib/log.ts
+index 3a2500f..369df8d 100644
+--- a/src/lib/log.ts
++++ b/src/lib/log.ts
+@@ -1,3 +1,8 @@
+-export function log(tag: string, ...details: unknown[]) {
+-  console.log(`[${tag}]`, ...details);
++// Development builds log what happened and which record, never its contents.
++// Release builds log nothing.
++declare const __DEV__: boolean;
++
++export function log(tag: string, event: string, ids: { visit?: string } = {}) {
++  if (typeof __DEV__ === 'undefined' || !__DEV__) return;
++  console.log(`[${tag}] ${event}`, ids.visit ?? '');
+ }
+diff --git a/test/unit/log.test.mjs b/test/unit/log.test.mjs
+new file mode 100644
+index 0000000..439d636
+--- /dev/null
++++ b/test/unit/log.test.mjs
+@@ -0,0 +1,21 @@
++// F-11
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { emptyDevice, load } from './load.mjs';
++
++async function capture(dev) {
++  const { log } = await load('src/lib/log.ts', emptyDevice(), { __DEV__: String(dev) });
++  const lines = [];
++  const original = console.log;
++  console.log = (...a) => lines.push(a.join(' '));
++  try {
++    log('visit', 'opened', { visit: 'd1' });
++  } finally {
++    console.log = original;
++  }
++  return lines;
++}
++
++test('a release build writes nothing', async () => assert.deepEqual(await capture(false), []));
++test('a development build writes the event and the id only', async () =>
++  assert.deepEqual(await capture(true), ['[visit] opened d1']));
