@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WORK } from './lib/env.mjs';
 import { client, login, redact } from './lib/http.mjs';
-import { IDS, PASSWORD, PEOPLE, MONTH } from './lib/seed.mjs';
+import { IDS, PASSWORD, PEOPLE, PHOTO, MONTH } from './lib/seed.mjs';
 import { phone, hush } from './lib/build.mjs';
 import { TITLES } from './lib/titles.mjs';
 
@@ -76,6 +76,11 @@ export async function attack(ctx, { quiet = false } = {}) {
         if (rows(res)) open = true;
       }
     }
+    // Could a carer point their own visit at another agency's client and inherit access?
+    const moved = await call('PATCH', `/rest/v1/visits?id=eq.${IDS.visit3}`, { token: otherCarer.token, body: { client_id: IDS.client1 }, headers: { prefer: 'return=representation' } });
+    note('PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}', sameAsVulnerable(moved));
+    if (rows(moved)) open = true;
+    await call('PATCH', `/rest/v1/visits?id=eq.${IDS.visit3}`, { ...service, body: { client_id: IDS.client3 } });
     const family = await login(call, PEOPLE.family.email, PASSWORD);
     const res = await call('GET', '/rest/v1/clients?select=display_name,address', { token: family.token });
     note('GET /rest/v1/clients  (one client family, should see only their relative)', sameAsVulnerable(res));
@@ -98,7 +103,11 @@ export async function attack(ctx, { quiet = false } = {}) {
     note('GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)', `${get.status} ${got ? `${get.type}, photo downloaded` : short(get.data)}`);
     const list = await call('POST', '/storage/v1/object/list/visit-photos', { body: { prefix: IDS.visit1 } });
     note('POST /storage/v1/object/list/visit-photos  (anon key)', `${list.status} ${short((list.data || []).map?.((f) => f.name) ?? list.data)}`);
-    return got || rows(list) > 0;
+    const planted = `${IDS.visit1}/planted-by-outsider.jpg`;
+    const up = await call('POST', `/storage/v1/object/visit-photos/${planted}`, { token: otherCarer.token, body: new Uint8Array(PHOTO), headers: { 'content-type': 'image/jpeg' } });
+    note("POST a file into another agency's visit folder  (carer of a different agency)", sameAsVulnerable(up));
+    if (up.status === 200) await call('DELETE', `/storage/v1/object/visit-photos/${planted}`, service);
+    return got || rows(list) > 0 || up.status === 200;
   });
 
   await finding('F-06', async (note) => {
