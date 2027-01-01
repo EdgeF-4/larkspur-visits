@@ -110,10 +110,7 @@ export async function completeVisit(id: string) {
 }
 
 export async function exportMyVisits(month: string) {
-  const { data: auth } = await supabase.auth.getUser();
-  const { data, error } = await supabase.functions.invoke('visit-export', {
-    body: { userId: auth.user!.id, month },
-  });
+  const { data, error } = await supabase.functions.invoke('visit-export', { body: { month } });
   if (error) throw error;
   return data as { rows: { starts_at: string; client: string; address: string; notes: string[] }[] };
 }

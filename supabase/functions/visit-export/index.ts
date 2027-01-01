@@ -1,6 +1,7 @@
 // Returns one carer's visits for a month, for their timesheet.
 const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -12,10 +13,13 @@ const reply = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  const { userId, month } = await req.json();
-  if (!/^[0-9a-f-]{36}$/.test(userId ?? '') || !/^\d{4}-\d{2}$/.test(month ?? '')) {
-    return reply({ error: 'userId and month are required' }, 400);
-  }
+  // Who is asking comes from their signed token, never from the request body.
+  const authorization = req.headers.get('authorization') ?? '';
+  const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, authorization } });
+  if (!who.ok) return reply({ error: 'sign in first' }, 401);
+  const userId = (await who.json()).id;
+  const { month } = await req.json();
+  if (!/^\d{4}-\d{2}$/.test(month ?? '')) return reply({ error: 'month is required' }, 400);
   const from = new Date(`${month}-01T00:00:00Z`);
   const to = new Date(from);
   to.setUTCMonth(to.getUTCMonth() + 1);
