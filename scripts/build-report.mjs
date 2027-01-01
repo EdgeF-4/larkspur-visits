@@ -64,15 +64,29 @@ function findingCard(f) {
 </div>`;
 }
 
+const RESULT_LABEL = {
+  pass: '<span class="check-ok">Pass</span>',
+  fail: '<b class="status-open">Fail</b>',
+  gap: '<span class="not-tested">Gap</span>',
+  'not-applicable': '<span class="dim">Not applicable</span>',
+  'not-tested': '<span class="not-tested">Not tested</span>',
+};
+function cell(result, ids) {
+  const label = RESULT_LABEL[result];
+  return result === 'fail' && ids ? `${label} (${ids.join(', ')})` : label;
+}
 function masvsRow(row) {
-  const label = row.result === 'pass' ? '<span class="check-ok">Pass</span>' : row.result === 'fail' ? `<b class="status-open">Fail</b> (${row.ids.join(', ')})` : '<span class="not-tested">Not tested</span>';
-  return h`<tr><td class="mono">${row.id}</td><td>${row.title}</td><td>${raw(label)}</td><td class="small dim">${row.note ?? (row.ids ? row.ids.join(', ') : '')}</td></tr>`;
+  return h`<tr><td class="mono">${row.id}</td><td>${row.title}</td><td>${raw(cell(row.before, row.ids))}</td><td>${raw(cell(row.after, row.after === 'pass' ? row.ids : undefined))}</td><td class="small dim">${row.note ?? (row.ids ? row.ids.join(', ') : '')}</td></tr>`;
 }
 
 const topThree = ranked.slice(0, 3);
-const failCount = MASVS.filter((m) => m.result === 'fail').length;
-const passCount = MASVS.filter((m) => m.result === 'pass').length;
-const notTestedCount = MASVS.filter((m) => m.result === 'not-tested').length;
+const beforeFail = MASVS.filter((m) => m.before === 'fail').length;
+const afterFail = MASVS.filter((m) => m.after === 'fail').length;
+const passCount = MASVS.filter((m) => m.after === 'pass').length;
+const notTestedCount = MASVS.filter((m) => m.after === 'not-tested').length;
+const gapCount = MASVS.filter((m) => m.after === 'gap').length;
+const PLANTED = 12;
+const foundBySecondReviewer = FINDINGS.length - PLANTED;
 
 const page1 = h`
 <div class="page">
@@ -80,7 +94,7 @@ const page1 = h`
   <h1>Mobile security assessment</h1>
   <p class="dim">Invented company and people. Not client work. Dates: ${today}. Scope: the Larkspur Visits Expo app (Android build artifact and generated manifest) and its Supabase back end, run locally.</p>
   <h2>Verdict</h2>
-  <p><b>Not ready to ship as tested.</b> Twelve issues were planted and confirmed open on the first build, three of them serious enough on their own to stop a launch. All twelve are fixed and retested closed in this report; nothing here should be read as describing any other app.</p>
+  <p><b>Not ready to ship as tested.</b> ${PLANTED} issues were planted for this exercise and confirmed open on the first build; a second review of the fixed build then found ${foundBySecondReviewer} more, real ones that were never planted, also present on the first build. All ${FINDINGS.length} are fixed and retested closed in this report; nothing here should be read as describing any other app.</p>
   <h3>Fix first</h3>
   <ol class="plain">
     ${topThree.map((f) => h`<li><b>${f.id}</b> (${f.severity}): ${beforeById[f.id].title}</li>`).reduce((a, b) => h`${a}${b}`)}
@@ -93,7 +107,7 @@ const page1 = h`
     <span class="cover-chip"><span class="sev sev-low">Low</span> &times; ${COUNTS.Low}</span>
   </p>
   <h2>How this was tested</h2>
-  <p>The Android JavaScript bundle and the generated Android project were built from the real source (<span class="mono">npx expo export --platform android</span>, <span class="mono">npx expo prebuild --platform android</span>) and read directly. Server-side findings were run as real requests against a local Supabase stack seeded with two invented agencies, five invented people and three invented clients, on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> git tags. A second script, <span class="mono">npm run normal</span>, replays ten ordinary user journeys on both tags: all ten pass on both, so the fixes do not break the app. Full output is under <span class="mono">evidence/</span>. No APK was installed on a device or emulator: the Android SDK download host is blocked in this environment (see Not tested).</p>
+  <p class="dim">Server-side findings were run as real requests against a local Supabase stack seeded with two invented agencies, five invented people and three invented clients, on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> git tags. A second script, <span class="mono">npm run normal</span>, replays ordinary user journeys on both tags: all pass on both, so the fixes do not break the app. The Android artifact examined is the real JavaScript bundle and the generated Android project (<span class="mono">npx expo export --platform android</span>, <span class="mono">npx expo prebuild --platform android</span>), read directly; it is not an installed APK on a device or emulator, since the Android SDK download host is blocked in this environment (see Not tested). Client-side checks (session storage, the log scrubber, the deep link guard) run the app\u2019s own <span class="mono">src/lib</span> modules under plain Node, with the native Keychain/Keystore, AsyncStorage and log calls replaced by stand-in modules that record what the app hands them; this is not a device or emulator either. Full output is under <span class="mono">evidence/</span>.</p>
 </div>`;
 
 const findingsPage = h`
@@ -110,10 +124,10 @@ const finePage = h`
   <h2>${raw(MASVS_VERSION)} coverage</h2>
   <p class="small dim">Source: github.com/OWASP/masvs, release v2.1.0 (8 categories, 24 controls, includes MASVS-PRIVACY). Retrieved ${today}.</p>
   <table>
-    <tr><th>Control</th><th>Statement</th><th>Result</th><th>Notes</th></tr>
+    <tr><th>Control</th><th>Statement</th><th>As found</th><th>After fixes</th><th>Notes</th></tr>
     ${MASVS.map(masvsRow).reduce((a, b) => h`${a}${b}`)}
   </table>
-  <p class="small dim">${passCount} pass, ${failCount} fail (all fixed and retested closed on the <span class="mono">fixed</span> tag), ${notTestedCount} not tested, of 24.</p>
+  <p class="small dim">As found: ${beforeFail} fail. After fixes: ${passCount} pass, ${afterFail} fail, ${gapCount} gap (absent feature, not a coded defect), ${notTestedCount} not tested, of 24. Static checks (minSdk, pinning, obfuscation) ran without a device; the four Resilience controls and on-device dynamic checks still need one (see Not tested).</p>
 
   <h2>Not tested</h2>
   <ul class="plain">
@@ -122,7 +136,7 @@ const finePage = h`
     <li>Local authentication (MASVS-AUTH-2, MASVS-AUTH-3) and data export or deletion (MASVS-PRIVACY-4): these screens do not exist in the app yet. What it needs: building the feature, then testing it.</li>
     <li>A privacy notice or consent screen (MASVS-PRIVACY-3): none exists yet. What it needs: the product and legal text, then a check that it is shown before data collection.</li>
     <li>A full native dependency scan (Gradle and CocoaPods advisories) beyond <span class="mono">npm audit</span>. What it needs: a Java/Gradle-aware SCA tool with network access to its advisory feed.</li>
-    <li>Load and denial-of-service testing. Out of scope by design for this assessment (see COMMON.md: the host is shared and this is a defensive exercise).</li>
+    <li>Load and denial-of-service testing. Out of scope by design for this assessment: the host is shared with other work and this is a defensive exercise.</li>
     <li>Penetration of Supabase's own platform code (GoTrue, PostgREST, Storage, the Postgres engine itself). This assessment treats that software as trusted infrastructure and tests only how this app is configured on top of it.</li>
   </ul>
   <h2>How to re-run this</h2>
@@ -143,14 +157,14 @@ const writeupHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
   <p class="label">Own demo project &middot; Larkspur Visits</p>
   <h1>Mobile security assessment, one-page summary</h1>
   <p class="dim">Invented company and people. Not client work. ${today}.</p>
-  <p><b>Not ready to ship as tested.</b> Twelve planted issues were confirmed open with real requests against a local Supabase stack and a real Android build of the app; all twelve are fixed and retested closed on the <span class="mono">fixed</span> git tag. Ten ordinary user journeys pass on both versions, so the fixes do not break normal use.</p>
+  <p><b>Not ready to ship as tested.</b> ${PLANTED} issues were planted for this exercise, and a second review found ${foundBySecondReviewer} more real ones that were never planted; all ${FINDINGS.length} were confirmed open with real requests against a local Supabase stack and the app\u2019s real JavaScript bundle and generated Android project, and all are fixed and retested closed on the <span class="mono">fixed</span> git tag. Ordinary user journeys pass on both versions, so the fixes do not break normal use.</p>
   <h3>Fix first</h3>
   <ol class="plain">${topThree.map((f) => h`<li><b>${f.id}</b> (${f.severity}, CVSS ${score(f.cvss).base.toFixed(1)}): ${beforeById[f.id].title}</li>`).reduce((a, b) => h`${a}${b}`)}</ol>
   <table>
     <tr><th>#</th><th>Severity</th><th>CVSS</th><th>Finding</th><th>Status</th></tr>
     ${ranked.map((f) => h`<tr><td class="mono">${f.id}</td><td><span class="sev sev-${f.severity.toLowerCase()}">${f.severity}</span></td><td class="mono">${score(f.cvss).base.toFixed(1)}</td><td>${beforeById[f.id].title}</td><td><span class="status-closed">Fixed, retested closed</span></td></tr>`).reduce((a, b) => h`${a}${b}`)}
   </table>
-  <p class="small dim">${MASVS_VERSION}: ${passCount} of 24 controls pass, ${failCount} failed and are now fixed, ${notTestedCount} not tested in this environment (see the full report). CVSS 3.1 scores computed with ae-cvss-calculator, not estimated by hand. Full report, diffs and raw evidence: REPORT.html/pdf and evidence/ in the repo.</p>
+  <p class="small dim">${MASVS_VERSION}: ${passCount} of 24 controls pass after fixes (${beforeFail} failed as found), ${gapCount} gap (absent feature), ${notTestedCount} not tested in this environment (see the full report). CVSS 3.1 scores computed with ae-cvss-calculator, not estimated by hand. Full report, diffs and raw evidence: REPORT.html/pdf and evidence/ in the repo.</p>
 </div>`.s}</body></html>`;
 fs.writeFileSync(path.join(REPORT, 'WRITEUP.html'), writeupHtml);
 

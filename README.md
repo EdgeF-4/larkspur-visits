@@ -2,39 +2,39 @@
 
 Own demo project. Invented company and people. Not client work.
 
-A small home-care visit app (Expo + TypeScript + Supabase) with twelve planted
+A small home-care visit app (Expo + TypeScript + Supabase) with planted
 security flaws, assessed against OWASP MASVS v2.1.0, fixed, and retested.
-Target is this demo app only, run on localhost. This sample is about a mobile
-app; for a web app find/fix/retest demo, see `../supa-demo` (a separate,
-unrelated set of flaws).
+Target is this demo app only, run on localhost.
 
 The report a client would read: **[report/REPORT.pdf](report/REPORT.pdf)**
-(9 pages) and the one-page **[report/WRITEUP.pdf](report/WRITEUP.pdf)**.
+(10 pages) and the one-page **[report/WRITEUP.pdf](report/WRITEUP.pdf)**.
 
 ## What is here
 
-- `app/`, `src/` &mdash; the Expo Router app (sign in, visit list, visit notes
+- `app/`, `src/` -- the Expo Router app (sign in, visit list, visit notes
   with a photo, paid-plan unlock, a `larkspur://visit/<id>` deep link).
-- `supabase/` &mdash; the Postgres schema, row level security policies, and
+- `supabase/` -- the Postgres schema, row level security policies, and
   two edge functions, as migrations.
-- Two tags: `vulnerable` (the app as first built, twelve flaws live) and
-  `fixed` (each flaw fixed in its own commit named `Fix F-xx: ...`).
-- `scripts/` &mdash; the test harness: `attack.mjs` (tries each flaw and
-  prints OPEN/CLOSED with the real request and response), `normal.mjs` (ten
+- Two tags: `vulnerable` (the app as first built, sixteen flaws live: twelve
+  planted for this exercise, plus four real ones a second reviewer found and
+  that were never planted) and `fixed` (each flaw fixed in its own commit
+  named `Fix F-xx: ...`).
+- `scripts/` -- the test harness: `attack.mjs` (tries each flaw and
+  prints OPEN/CLOSED with the real request and response), `normal.mjs` (eleven
   ordinary user journeys, must pass on both tags), `retest.mjs` (runs both of
   the above on both tags, builds the Android bundle and manifest, exports
   screenshots, and fails if a result does not match what the report says).
-- `evidence/` &mdash; the raw, dated output of every run above.
-- `report/` &mdash; `REPORT.html`/`.pdf` (the full report), `WRITEUP.html`/
+- `evidence/` -- the raw, dated output of every run above.
+- `report/` -- `REPORT.html`/`.pdf` (the full report), `WRITEUP.html`/
   `.pdf` (the one-page summary), `findings.mjs`/`masvs.mjs` (the report's
   data), `diffs/` (the git diff of each fix).
-- `cover.png` &mdash; 1600x1200 before/after summary with a phone screen.
+- `cover.png` -- 1600x1200 before/after summary with a phone screen.
 
 ## Run it in 3 commands
 
 ```
 npm install
-npm test          # attack + normal use on both tags, plus unit tests; ~2 minutes
+npm test          # attack + normal use on both tags, plus unit tests; ~10 minutes
 npm run report     # rebuilds report/REPORT.pdf, WRITEUP.pdf and cover.png from evidence/
 ```
 
@@ -44,53 +44,75 @@ with `npx expo export`/`npx expo prebuild`, runs the attack and normal-use
 scripts against both, and stops the stack when done. It exits non-zero if any
 result does not match this report. Other commands: `npm run attack` /
 `npm run normal` (against the current working tree), `npm run screens`
-(phone screenshots), `npm run unit`, `npm start` (Expo dev server).
+(phone screenshots), `npm run unit`, `npm run mutation` (for every finding,
+undoes just its own fix and confirms exactly that one reopens; saves
+evidence/mutation.txt; slow, one full stack per finding), `npm start`
+(Expo dev server).
 
 No APK is installed on a device or emulator anywhere in this repo: the
 Android SDK download host is blocked in this environment (see Limits).
 
 ## What was found (see REPORT.pdf for reproduction, fix, and retest)
 
+This table, the counts, and the MASVS line below are generated from
+`report/findings.mjs` and `report/masvs.mjs` by `npm run readme`; nothing
+here is typed twice.
+
+<!-- findings-table:start -->
 | # | Severity | CVSS 3.1 | Finding |
 |---|---|---|---|
-| F-01 | Critical | 9.8 | Master database key (service role) readable in the Android bundle |
-| F-06 | High | 8.2 | Invite codes: six digits, client-side `Math.random`, no try limit |
-| F-03 | High | 7.5 | Visit photos in a public storage bucket, listable and writable cross-agency |
-| F-04 | High | 7.5 | Timesheet export trusts a user id from the request body |
-| F-02 | High | 7.5 | Door codes and emergency contacts: no row level security at all |
-| F-05 | High | 7.1 | Clients, visits and notes readable (and visits writable) across agencies |
-| F-16 | Medium | 6.8 | `usesCleartextTraffic` left on in the generated Android manifest |
-| F-12 | Medium | 6.5 | A manager can set their own agency's plan column to `pro` |
-| F-08 | Medium | 6.1 | Session token in plain `AsyncStorage` instead of `expo-secure-store` |
-| F-09 | Medium | 5.4 | A deep link can complete a visit and open an arbitrary outside URL |
-| F-11 | Medium | 4.6 | Access tokens, door codes and health notes written to the device log |
-| F-17 | Low | 2.0 | Android auto-backup on; unused RECORD_AUDIO/SYSTEM_ALERT_WINDOW/storage permissions |
+| F-01 | Critical | 9.8 | Master database key is inside the app |
+| F-02 | Critical | 9.1 | Door codes and emergency contacts are readable by anyone |
+| F-03 | High | 8.2 | Visit photos are on public links |
+| F-04 | High | 7.5 | Timesheet export returns any carer's visits on request |
+| F-05 | High | 7.1 | Any signed-in user reads every agency's clients and notes |
+| F-06 | High | 7.1 | Invite codes are short, predictable and can be guessed without limit |
+| F-13 | Medium | 6.5 | A client family account can list every staff member in the agency |
+| F-07 | Medium | 6.5 | A carer keeps a client's door code long after their last visit is done |
+| F-14 | Medium | 6.5 | A care note can be saved with a false date or another visit's photo |
+| F-08 | Medium | 5.7 | Login session is kept in plain app storage |
+| F-09 | Medium | 5.4 | A link can mark a visit done and open an outside page |
+| F-10 | Medium | 5.3 | Signup accepts a weak password with no email confirmation |
+| F-11 | Medium | 4.6 | Tokens, door codes and health notes are written to the device log |
+| F-12 | Medium | 4.3 | A manager can switch on the paid plan without paying |
+| F-16 | Low | 3.1 | The Android app allows unencrypted traffic |
+| F-17 | Low | 2.0 | Android backup is on and the app asks for permissions it does not use |
 
-All twelve: **OPEN** on `vulnerable`, **CLOSED** on `fixed`, measured by
-`npm run retest` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
-evidence/retest-summary.txt). Ten ordinary user journeys pass on both tags
-(evidence/normal-vulnerable.txt, evidence/normal-fixed.txt). Also checked and
-found fine, same method: the anon key being in the bundle (by design), a
-user's narrowed self-edit grant, the exported main activity, and the
-`Math.random` in retry jitter &mdash; see REPORT.pdf, "Checked and found
-fine."
-
-Invite-guess speed measured on this machine: ~600 requests/second against the
-unlimited `vulnerable` endpoint (evidence/attack-vulnerable.txt); the fixed
-version refuses after 5 tries per 15 minutes per account
-(evidence/attack-fixed.txt).
+All 16: **OPEN** on `vulnerable`, **CLOSED** on `fixed` (12 were
+planted for this exercise; a second review of the fixed build found 4
+more, real ones that were never planted, also present on `vulnerable`), measured
+by `npm run retest` (evidence/attack-vulnerable.txt, evidence/attack-fixed.txt,
+evidence/retest-summary.txt; the F-04 row there also explains a first fix that
+was incomplete, caught by a second reviewer, and closed by a second fix). Normal
+user journeys pass on both tags (evidence/normal-vulnerable.txt,
+evidence/normal-fixed.txt). Also checked, same method, and found fine: The anon key and the project URL are inside the app; A user can write to their own profile row; The main activity is exported in the Android manifest; Math.random appears in the app’s network code
+-- see REPORT.pdf, "Checked and found fine."
+<!-- findings-table:end -->
 
 CVSS 3.1 base scores are computed with `ae-cvss-calculator`
 (scripts/lib/cvss.mjs), not estimated by hand.
 
+Mutation check (`npm run mutation`, evidence/mutation.txt): for every finding,
+its own fix was undone in a throwaway copy of `fixed` and the attack script
+was run again. 14 of 16 isolate cleanly: removing that finding's fix, and
+only that one, reopens it. F-02 and F-05 cannot be isolated this way: each
+adds a database function a later migration now depends on, so removing just
+one of the two breaks the schema itself on startup rather than leaving a
+working but vulnerable policy to test against.
+
 ## MASVS coverage
 
+<!-- masvs-summary:start -->
 OWASP MASVS v2.1.0 (8 categories, 24 controls, including MASVS-PRIVACY;
-github.com/OWASP/masvs, release v2.1.0). Full table in REPORT.pdf: 4 pass, 5
-fail (all five tied to a finding above, all fixed and retested closed on
-`fixed`), 15 not tested. Every "not tested" row says why and what it would
-need (mostly: an installed APK on a device/emulator, which this environment
-cannot do &mdash; see Limits).
+github.com/OWASP/masvs, release v2.1.0). Two columns in REPORT.pdf, as found
+and after fixes: 10 controls failed as found; after fixes,
+9 pass, 2 fail, 5 are gaps (a feature the app
+does not have, not a coded defect), 5 are not tested. Every
+"not tested" row says why and what it would need (mostly: an installed APK on
+a device/emulator, which this environment cannot do -- see Limits); minSdk,
+certificate pinning, and JS bundle obfuscation were all checked statically,
+without a device, and are not counted as "not tested."
+<!-- masvs-summary:end -->
 
 ## Not tested (full list and reasons in REPORT.pdf)
 

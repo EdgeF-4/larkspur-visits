@@ -43,7 +43,9 @@
     "unit": "node --test 'test/unit/*.test.mjs'",
     "stop": "supabase stop --no-backup --project-id larkspur-visits",
     "start": "expo start",
-    "report": "node scripts/build-report.mjs && node report/cover.mjs"
+    "report": "node scripts/build-report.mjs && node report/cover.mjs && node scripts/build-readme.mjs",
+    "readme": "node scripts/build-readme.mjs",
+    "mutation": "node scripts/mutation.mjs"
   },
   "engines": {
     "node": ">=22"
