@@ -34,6 +34,14 @@ export function run(cmd, args, opts = {}) {
   }
 }
 
+// The two versions under test. A clone without the tags gets them here, so every script can use the names.
+for (const [tag, commit] of Object.entries({
+  vulnerable: '1bca116ba15fdaf46f63f102722d3f65af896681',
+  fixed: '6b3bf80d30e737b0e40ec7b854e84f6db78cd9e2',
+})) {
+  if (!run('git', ['tag', '--list', tag], { cwd: ROOT }).trim()) run('git', ['tag', tag, commit], { cwd: ROOT });
+}
+
 export const SOURCES = ['app', 'src', 'supabase', 'app.json', 'package.json', 'package-lock.json', 'tsconfig.json', '.env.example'];
 
 // Copy one version of the app (a git ref, or the working tree) into .work/src/<name>.

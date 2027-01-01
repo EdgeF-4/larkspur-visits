@@ -17,10 +17,11 @@ The report a client would read: **[report/REPORT.pdf](report/REPORT.pdf)**
   with a photo, paid-plan unlock, a `larkspur://visit/<id>` deep link).
 - `supabase/`: the Postgres schema, row level security policies, and
   two edge functions, as migrations.
-- Two tags: `vulnerable` (the app as first built, seventeen flaws live: twelve
+- Two versions, tagged in your clone by the first script you run: `vulnerable`
+  (commit 1bca116, the app as first built, seventeen flaws live: twelve
   planted for this exercise, plus five real ones: four found in a second pass
   started without the notes of the first, one found by running the app on an
-  Android emulator) and `fixed` (all seventeen fixed, in commits
+  Android emulator) and `fixed` (commit 6b3bf80, all seventeen fixed, in commits
   named `Fix F-xx: ...`).
 - `scripts/`: the test harness: `attack.mjs` (tries each flaw and
   prints OPEN/CLOSED with the real request and response), `normal.mjs` (twelve
