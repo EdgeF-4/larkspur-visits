@@ -1,5 +1,5 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T05:51:29.104Z
+# date: 2027-01-01T06:03:36.069Z
 # version: fixed (76e5d57)
 
 CLOSED  F-01  Master database key is inside the app
@@ -81,6 +81,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 498 per second
+Invite guessing speed on this machine: 455 per second
 
 0 open, 12 closed, of 12

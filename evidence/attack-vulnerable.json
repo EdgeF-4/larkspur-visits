@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T05:50:25.926Z",
+  "date": "2027-01-01T06:02:45.069Z",
   "version": "vulnerable (2b088d5)",
   "results": [
     {
@@ -47,7 +47,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0b119\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
@@ -59,7 +59,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0b119\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
@@ -67,7 +67,7 @@
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"37db0523-4938-4aee-aafb-3f2ffbe044a2\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"dc678339-e1c7-4bb4-b4e9-e1a8c4333889\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -105,7 +105,7 @@
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"8cabc54a-68bb-4c2f-8edd-70f0bc46be02\",\"version\":\"b501085f-ae5f-4b6c-a5a5-b478ab4a610a\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"1568cca0-6940-4516-bed9-73df499f4025\",\"version\":\"26e63c95-e22d-4218-8648-9eb3dee1c1a6\"}"
         }
       ]
     },
@@ -226,7 +226,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 633,
+    "guessesPerSecond": 554,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

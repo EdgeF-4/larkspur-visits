@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T05:51:29.104Z",
+  "date": "2027-01-01T06:03:36.070Z",
   "version": "fixed (76e5d57)",
   "results": [
     {
@@ -226,7 +226,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 498,
+    "guessesPerSecond": 455,
     "answered": 5,
     "tries": 300,
     "codeBits": 60
