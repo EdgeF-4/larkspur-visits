@@ -1,6 +1,5 @@
 // Returns one carer's visits for a month, for their timesheet.
 const url = Deno.env.get('SUPABASE_URL')!;
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const cors = {
@@ -18,15 +17,31 @@ Deno.serve(async (req) => {
   const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, authorization } });
   if (!who.ok) return reply({ error: 'sign in first' }, 401);
   const userId = (await who.json()).id;
-  const { month } = await req.json();
-  if (!/^\d{4}-\d{2}$/.test(month ?? '')) return reply({ error: 'month is required' }, 400);
+
+  let month: unknown;
+  try {
+    month = (await req.json()).month;
+  } catch {
+    return reply({ error: 'a JSON body with a month is required' }, 400);
+  }
+  // A real calendar month, not just four digits, a dash and two digits:
+  // 9999-99 used to match this and then crash the date math below.
+  const parts = typeof month === 'string' ? month.match(/^(\d{4})-(\d{2})$/) : null;
+  const monthNumber = parts ? Number(parts[2]) : 0;
+  if (!parts || monthNumber < 1 || monthNumber > 12) {
+    return reply({ error: 'month must be a real month, as YYYY-MM' }, 400);
+  }
   const from = new Date(`${month}-01T00:00:00Z`);
   const to = new Date(from);
   to.setUTCMonth(to.getUTCMonth() + 1);
+
   // Run as the caller, not the service key: row level security then limits
   // this to visits the caller's own account may see, by its current agency
   // and role, not just a carer_id match. A carer who has moved agencies, or
-  // whose account has been removed, gets nothing for the old agency's visits.
+  // whose account has been removed, gets nothing for the old agency's visits
+  // (the first fix for this only changed who the caller could claim to be;
+  // a second review found that the query itself still ran with the service
+  // key and so ignored row level security entirely; this is the real fix).
   const query =
     `${url}/rest/v1/visits?select=starts_at,clients(display_name,address),visit_notes(body)` +
     `&carer_id=eq.${userId}&starts_at=gte.${from.toISOString()}&starts_at=lt.${to.toISOString()}&order=starts_at`;
