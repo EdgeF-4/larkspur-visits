@@ -1,5 +1,5 @@
-// larkspur://visit/<id>?action=complete&next=<url>
-// Reminder texts use these links, so a carer can finish a visit in one tap.
+// larkspur://visit/<id> opens a visit. Anyone can write such a link, so a link
+// never changes data, and it only leads to pages on our own help site.
 export type LinkParams = { id?: string; action?: string; next?: string };
 
 export type LinkActions = {
@@ -7,8 +7,15 @@ export type LinkActions = {
   openUrl: (url: string) => Promise<unknown>;
 };
 
+const HELP_HOSTS = ['help.larkspur.example'];
+
+export function safeNext(next: string): string | null {
+  const match = /^https:\/\/([a-z0-9.-]+)(\/[^\s\\]*)?$/.exec(next);
+  return match && HELP_HOSTS.includes(match[1]) ? next : null;
+}
+
+// actions.complete is deliberately unused: "Mark visit done" is a button.
 export async function runLinkActions(params: LinkParams, actions: LinkActions) {
-  if (!params.id) return;
-  if (params.action === 'complete') await actions.complete(params.id);
-  if (params.next) await actions.openUrl(params.next);
+  const url = params.next ? safeNext(params.next) : null;
+  if (url) await actions.openUrl(url);
 }
