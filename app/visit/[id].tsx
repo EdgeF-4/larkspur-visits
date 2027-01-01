@@ -1,0 +1,84 @@
+import * as ImagePicker from 'expo-image-picker';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Image, Linking } from 'react-native';
+import { addNote, completeVisit, getVisit, listNotes } from '../../src/lib/api';
+import { runLinkActions, LinkParams } from '../../src/lib/deeplink';
+import type { ClientAccess, Note, VisitRow } from '../../src/lib/types';
+import { Body, Button, Card, Door, Field, Keys, Label, Row, Screen, Stack, Title } from '../../src/ui/theme';
+
+export default function Visit() {
+  const params = useLocalSearchParams() as LinkParams;
+  const id = params.id!;
+  const [visit, setVisit] = useState<VisitRow | null>(null);
+  const [access, setAccess] = useState<ClientAccess | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<{ data: Blob; type: string } | undefined>();
+  const [message, setMessage] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const found = await getVisit(id);
+      setVisit(found.visit);
+      setAccess(found.access);
+      setNotes(await listNotes(id));
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    runLinkActions(params, { complete: completeVisit, openUrl: (url) => Linking.openURL(url) }).finally(load);
+  }, [load, params.action, params.next]);
+
+  async function pick() {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
+    if (result.canceled) return;
+    const blob = await (await fetch(result.assets[0].uri)).blob();
+    setPhoto({ data: blob, type: 'image/jpeg' });
+  }
+
+  async function save() {
+    await addNote(id, text, photo);
+    setText('');
+    setPhoto(undefined);
+    await load();
+  }
+
+  if (!visit) return <Screen><Body>{message || 'Loading'}</Body></Screen>;
+
+  return (
+    <Screen>
+      <Row>
+        <Door name={visit.clients?.display_name ?? ''} address={visit.clients?.address ?? ''} size={80} />
+        <Stack>
+          <Title>{visit.clients?.display_name}</Title>
+          <Body quiet>{visit.clients?.address}</Body>
+        </Stack>
+      </Row>
+      {access ? (
+        <Card>
+          <Label>Getting in</Label>
+          <Keys code={access.door_code} />
+          <Body>{access.contact_name}, {access.contact_phone}</Body>
+        </Card>
+      ) : null}
+      <Label>Notes</Label>
+      {notes.map((n) => (
+        <Card key={n.id}>
+          <Body>{n.body}</Body>
+          {n.photo_url ? <Image source={{ uri: n.photo_url }} style={{ height: 190, borderRadius: 6 }} accessibilityLabel="Photo with this note" /> : null}
+        </Card>
+      ))}
+      <Field placeholder="What happened on this visit" value={text} onChangeText={setText} multiline />
+      <Button quiet title={photo ? 'Photo attached' : 'Add a photo'} onPress={pick} />
+      <Button quiet title="Save note" onPress={save} />
+      {visit.status === 'planned' ? (
+        <Button title="Mark visit done" onPress={async () => { await completeVisit(id); await load(); }} />
+      ) : (
+        <Label>Visit done</Label>
+      )}
+    </Screen>
+  );
+}

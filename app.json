@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Larkspur Visits",
+    "slug": "larkspur-visits",
+    "version": "1.0.0",
+    "scheme": "larkspur",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#231a1c",
+    "android": {
+      "package": "com.example.larkspurvisits",
+      "versionCode": 1
+    },
+    "ios": {
+      "bundleIdentifier": "com.example.larkspurvisits"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-image-picker",
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}

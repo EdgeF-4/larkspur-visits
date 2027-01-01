@@ -1,0 +1,44 @@
+# Local test stack only. Ports are in the 56xxx range.
+project_id = "larkspur-visits"
+
+[api]
+port = 56321
+schemas = ["public"]
+
+[db]
+port = 56322
+shadow_port = 56320
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+site_url = "larkspur://"
+# A new signing secret is generated for each test run and is never committed.
+jwt_secret = "env(LARKSPUR_JWT_SECRET)"
+
+[auth.rate_limit]
+sign_in_sign_ups = 1000
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[edge_runtime]
+enabled = true
+
+[functions.visit-export]
+verify_jwt = true
