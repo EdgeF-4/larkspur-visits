@@ -1,4 +1,4 @@
-// Plain app storage: a file any backup of the app's data would include.
+// Plain app storage: an unencrypted database in the app's private folder.
 const device = globalThis.__device;
 export default {
   getItem: async (k) => device.plain.get(k) ?? null,

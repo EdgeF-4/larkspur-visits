@@ -1,5 +1,5 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T05:45:13.462Z
+# date: 2027-01-01T05:47:28.506Z
 # version: vulnerable (2b088d5)
 
 OPEN    F-01  Master database key is inside the app
@@ -16,11 +16,11 @@ OPEN    F-05  Any signed-in user reads every agency's clients and notes
           GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
             -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
           GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"bff122ee-65a8-4470-baf3-8efacf4cfa56","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"bff122ee-65a8-4470-baf3-8efacf4c...
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"ab364003-8f4c-4ea6-ad91-c3ff85774f4f","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"ab364003-8f4c-4ea6-ad91-c3ff8577...
           GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
             -> 200 [{"body":"Breakfast and tablets taken. Small bruise on left arm, photo added."}]
           PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"5fe4fcb8-0cca-4cec-b30d-f1b4447e555b","starts_at":"2027-01-01T10:0...
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"dd74c3ad-665f-43eb-a616-df29095db208","starts_at":"2027-01-01T10:0...
           GET /rest/v1/clients  (one client family, should see only their relative)
             -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"},{"display_name":"Ms. Varga","address":"27 Tanner Street"}]
 OPEN    F-04  Timesheet export returns any carer's visits on request
@@ -34,7 +34,7 @@ OPEN    F-03  Visit photos are on public links
           POST /storage/v1/object/list/visit-photos  (anon key)
             -> 200 ["photo-1.jpg"]
           POST a file into another agency's visit folder  (carer of a different agency)
-            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"278c37f1-f745-4713-8e32-8cba90cd6f1b","version":"9b545112-80ae-419c-8984-8122ddfbb479"}
+            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"db3abc36-dd0b-4ed9-97e4-252b9c8f779a","version":"dc9bf2a9-fc44-4cbd-b911-ae62aca37207"}
 OPEN    F-06  Invite codes are short, predictable and can be guessed without limit
           manager makes an invite while Math.random is pinned to 0.123456
             -> code length 6, 10 symbols (20 bits), follows Math.random: yes
@@ -73,6 +73,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 602 per second
+Invite guessing speed on this machine: 618 per second
 
 12 open, 0 closed, of 12
