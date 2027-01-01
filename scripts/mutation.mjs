@@ -1,0 +1,129 @@
+// For every finding, undo exactly its own fix in a throwaway copy of the fixed
+// tree, run the attack script against that copy, and check that the one
+// finding this removed is the one (and only one) that opens. Saves a plain
+// text summary to evidence/mutation.txt. This is slow (one full stack per
+// finding) and is meant to be run on its own, not as part of every retest.
+import fs from 'node:fs';
+import path from 'node:path';
+import { run, stopStack, ROOT, WORK, SOURCES } from './lib/env.mjs';
+import { checkout, startStack, writeEnv } from './lib/env.mjs';
+import { seed } from './lib/seed.mjs';
+import { buildAndroid, bundleAppLogic } from './lib/build.mjs';
+import { attack } from './attack.mjs';
+
+const OUT = path.join(ROOT, 'evidence');
+fs.mkdirSync(OUT, { recursive: true });
+
+// What to undo for each finding, inside a tree already checked out at `fixed`.
+// `commit` is the commit that carries the fix; `paths`, if given, narrows the
+// diff to just those files, for a commit that bundles more than one
+// finding's fix (F-13, F-07, F-14, F-10 all land in one commit).
+const FIXES = {
+  'F-01': { commit: 'b83c112' },
+  'F-02': { commit: '9d95afe' },
+  'F-05': { commit: 'eadb4ed' },
+  'F-04': { commit: 'ff6aded' }, // the real, final fix; round one (25ad361) stays in place either way
+  'F-03': { commit: '750e6fb' },
+  'F-06': { commit: '8f93d2b' },
+  'F-12': { commit: '43c935c' },
+  'F-08': { commit: 'fb31ddd' },
+  'F-09': { commit: '6297dbd' },
+  'F-11': { commit: 'a54288f' },
+  'F-16': { commit: '0ccbc79' },
+  'F-17': { commit: '80b6bfc' },
+  'F-13': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000001_fix_f13_profiles_scope.sql'] },
+  'F-07': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000002_fix_f07_door_code_window.sql'] },
+  'F-14': { commit: 'f5eb89b', paths: ['supabase/migrations/20260103000003_fix_f14_note_integrity.sql'] },
+  'F-10': { commit: 'f5eb89b', paths: ['supabase/config.toml'] },
+};
+
+function undoFix(dir, id) {
+  // Reverse-apply exactly that commit's own diff (optionally narrowed to a
+  // few files) onto the checked-out tree, the same as `git revert` would.
+  // This undoes only that one change, even when a later, unrelated fix
+  // touched the same file, or the same commit carries more than one fix.
+  // Narrowed to the files this checkout actually has (SOURCES): the fix
+  // commits also touch tests and report screenshots, which prepare()/
+  // checkout() never copies into .work/, so a patch touching them would
+  // have nothing to apply to.
+  const fix = FIXES[id];
+  const inSources = (file) => SOURCES.some((s) => file === s || file.startsWith(`${s}/`));
+  const paths = (fix.paths ?? run('git', ['diff', '--name-only', `${fix.commit}^`, fix.commit], { cwd: ROOT }).trim().split('\n')).filter(inSources);
+  if (!paths.length) throw new Error(`no in-scope files changed by ${id}'s commit (${fix.commit})`);
+  // Zero context lines: a plain three-line-context diff can fail to reverse
+  // cleanly when a later, unrelated commit touched a nearby line in the same
+  // file (the surrounding context no longer matches); a zero-context diff
+  // only depends on the lines this commit itself changed.
+  const patch = run('git', ['diff', '--unified=0', '--binary', `${fix.commit}^`, fix.commit, '--', ...paths], { cwd: ROOT });
+  if (!patch.trim()) throw new Error(`no diff found to undo for ${id} (commit ${fix.commit}, paths ${paths.join(', ')})`);
+  const patchFile = path.join(WORK, `${id}.patch`);
+  fs.writeFileSync(patchFile, patch);
+  // Not `git apply`: the checkout lives under `.work/`, which is gitignored,
+  // and `git apply` silently skips a patch whose target path is ignored
+  // (exit code 0, nothing changed). Plain `patch` has no such notion.
+  run('patch', ['-p1', '-R', '-d', dir, '-i', patchFile]);
+  fs.rmSync(patchFile, { force: true });
+}
+
+async function prepareMutated(id) {
+  const name = `mut-${id}`;
+  const dir = checkout(name, 'fixed^{commit}');
+  undoFix(dir, id);
+  const stack = startStack(dir);
+  writeEnv(dir, stack);
+  const seeded = await seed(stack);
+  const artifacts = buildAndroid(dir);
+  const logic = path.join(WORK, `app-${name}.mjs`);
+  await bundleAppLogic(dir, logic);
+  return { name, dir, stack, logic, ...seeded, ...artifacts };
+}
+
+const only = process.argv.slice(2);
+const ids = only.length ? only : Object.keys(FIXES);
+const lines = [];
+let allGood = true;
+
+for (const id of ids) {
+  console.error(`[mutation] ${id}: undoing its fix and re-running the attack script`);
+  let ctx;
+  try {
+    ctx = await prepareMutated(id);
+    const { results } = await attack(ctx, { quiet: true });
+    const open = results.filter((r) => r.open).map((r) => r.id);
+    const onlyThisOpen = open.length === 1 && open[0] === id;
+    if (!onlyThisOpen) allGood = false;
+    lines.push(
+      `${id}: ${onlyThisOpen ? 'OK' : 'UNEXPECTED'}  removing its fix opened: ${open.length ? open.join(', ') : 'nothing'}`,
+    );
+  } catch (err) {
+    allGood = false;
+    let why = '';
+    if (/function .* does not exist/.test(err.message)) {
+      why =
+        '\n  (F-02 and F-05 each add a function a later migration now depends on; removing ' +
+        'just one of the two breaks the schema itself on startup, rather than leaving a ' +
+        'working but vulnerable policy to test against. This pair cannot be isolated this way.)';
+    }
+    lines.push(`${id}: ERROR  ${err.message}${why}`);
+  } finally {
+    stopStack();
+    // Give Docker a moment to fully release the fixed local ports before the
+    // next mutation's stack tries to bind them again.
+    await new Promise((done) => setTimeout(done, 12000));
+  }
+}
+
+const text = [
+  '# command: node scripts/mutation.mjs',
+  `# date: ${new Date().toISOString()}`,
+  '# For each finding: undo only that finding\'s own fix in a copy of `fixed`, run the attack',
+  '# script, and check that exactly that finding opens and no other one does.',
+  '',
+  ...lines,
+  '',
+  allGood ? 'Every fix is load-bearing: removing it, and only it, opens its own finding.' : 'Some findings did not isolate cleanly; see above.',
+].join('\n');
+
+fs.writeFileSync(path.join(OUT, 'mutation.txt'), text + '\n');
+console.log(text);
+if (!allGood) process.exitCode = 1;
