@@ -40,7 +40,16 @@ create policy "mutation: open again" on public.visit_notes for select to authent
   'F-09': { commit: 'Fix F-09:' },
   'F-11': { commit: 'Fix F-11:' },
   'F-16': { commit: 'Fix F-16:' },
-  'F-17': { commit: 'Fix F-17:' },
+  // A later commit added to the same list in app.json, so the setting itself is taken out.
+  'F-17': {
+    edit(dir) {
+      const file = path.join(dir, 'app.json');
+      const app = JSON.parse(fs.readFileSync(file, 'utf8'));
+      delete app.expo.android.allowBackup;
+      delete app.expo.android.blockedPermissions;
+      fs.writeFileSync(file, JSON.stringify(app, null, 2));
+    },
+  },
   'F-13': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000001_fix_f13_profiles_scope.sql'] },
   // Two migrations carry this one, so the hole is put back at the end: access by any visit, however old.
   'F-07': {
@@ -70,6 +79,7 @@ function undoFix(dir, id) {
   // checkout() never copies into .work/, so a patch touching them would
   // have nothing to apply to.
   const fix = FIXES[id];
+  if (fix.edit) return fix.edit(dir);
   if (fix.sql) {
     fs.writeFileSync(path.join(dir, 'supabase', 'migrations', '20260199000000_mutation.sql'), `${fix.sql}\n`);
     return;
