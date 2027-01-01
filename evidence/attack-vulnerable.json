@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T06:02:45.069Z",
+  "date": "2027-01-01T08:02:00.720Z",
   "version": "vulnerable (2b088d5)",
   "results": [
     {
@@ -47,7 +47,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d6..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
@@ -59,7 +59,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"47d4e31f-1ef2-4d2f-bf98-24e9bf6e..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d6..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
@@ -67,7 +67,7 @@
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"dc678339-e1c7-4bb4-b4e9-e1a8c4333889\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"387a3b34-2e54-4c08-8b2e-3206607e2da0\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -87,6 +87,18 @@
         {
           "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
           "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)",
+          "response": "joined=false -> 400 {\"error\":\"userId and month are required\"}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)",
+          "response": "400 {\"error\":\"userId and month are required\"}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
+          "response": "400 {\"error\":\"userId and month are required\"}"
         }
       ]
     },
@@ -105,7 +117,7 @@
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"1568cca0-6940-4516-bed9-73df499f4025\",\"version\":\"26e63c95-e22d-4218-8648-9eb3dee1c1a6\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"e0c3adee-8211-45c6-aab5-7e02e93de09e\",\"version\":\"24f8f47e-e392-414d-8e97-bdba41047501\"}"
         }
       ]
     },
@@ -197,6 +209,50 @@
           "response": "allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA..."
         }
       ]
+    },
+    {
+      "id": "F-13",
+      "title": "A client family account can list every staff member in the agency",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /rest/v1/profiles  (one client family account)",
+          "response": "200 [{\"full_name\":\"Manager Okafor\",\"role\":\"manager\"},{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"},{\"full_name\":\"Carer Quill\",\"role\":\"carer\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-07",
+      "title": "A carer keeps a client's door code long after their last visit is done",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
+          "response": "200 [{\"door_code\":\"4071#\"},{\"door_code\":\"9925#\"},{\"door_code\":\"3318#\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-14",
+      "title": "A care note can be saved with a false date or another visit's photo",
+      "open": true,
+      "proof": [
+        {
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01...\",\"photo_path\":\"<another visit's file>\"}",
+          "response": "201 [{\"id\":\"ef98e4fb-aa70-40e6-a1c8-27d778d0cda4\",\"visit_id\":\"d0000000-0000-4000-8000-000000000002\",\"author_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"body\":\"Visit done on time\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/..."
+        }
+      ]
+    },
+    {
+      "id": "F-10",
+      "title": "Signup accepts a weak password with no email confirmation",
+      "open": true,
+      "proof": [
+        {
+          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
+          "response": "200 session issued: true"
+        }
+      ]
     }
   ],
   "checked": [
@@ -226,7 +282,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 554,
+    "guessesPerSecond": 341,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

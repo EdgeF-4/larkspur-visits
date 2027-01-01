@@ -1,5 +1,5 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T06:02:45.069Z
+# date: 2027-01-01T08:02:00.720Z
 # version: vulnerable (2b088d5)
 
 OPEN    F-01  Master database key is inside the app
@@ -18,17 +18,17 @@ OPEN    F-05  Any signed-in user reads every agency's clients and notes
           GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)
             -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
           GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"47d4e31f-1ef2-4d2f-bf98-24e9bf6e...
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"28e0a88d-11ac-4328-b8cb-87ad11d69350","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"28e0a88d-11ac-4328-b8cb-87ad11d6...
           GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)
             -> 200 [{"body":"Breakfast and tablets taken. Small bruise on left arm, photo added."}]
           GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
             -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
           GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"47d4e31f-1ef2-4d2f-bf98-24e9bf6e241a","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"47d4e31f-1ef2-4d2f-bf98-24e9bf6e...
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"28e0a88d-11ac-4328-b8cb-87ad11d69350","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"28e0a88d-11ac-4328-b8cb-87ad11d6...
           GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
             -> 200 [{"body":"Breakfast and tablets taken. Small bruise on left arm, photo added."}]
           PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}
-            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"dc678339-e1c7-4bb4-b4e9-e1a8c4333889","starts_at":"2027-01-01T10:0...
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"387a3b34-2e54-4c08-8b2e-3206607e2da0","starts_at":"2027-01-01T10:0...
           GET /rest/v1/clients  (one client family, should see only their relative)
             -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"},{"display_name":"Ms. Varga","address":"27 Tanner Street"}]
 OPEN    F-04  Timesheet export returns any carer's visits on request
@@ -36,13 +36,19 @@ OPEN    F-04  Timesheet export returns any carer's visits on request
             -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},{"starts_at":"2027-01-01T13:00:00+00:0...
           POST /functions/v1/visit-export {"userId":"<someone else>"}  (carer of a different agency)
             -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},{"starts_at":"2027-01-01T13:00:00+00:0...
+          POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)
+            -> joined=false -> 400 {"error":"userId and month are required"}
+          POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)
+            -> 400 {"error":"userId and month are required"}
+          POST /functions/v1/visit-export {"month":"9999-99"}
+            -> 400 {"error":"userId and month are required"}
 OPEN    F-03  Visit photos are on public links
           GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
             -> 200 image/jpeg, photo downloaded
           POST /storage/v1/object/list/visit-photos  (anon key)
             -> 200 ["photo-1.jpg"]
           POST a file into another agency's visit folder  (carer of a different agency)
-            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"1568cca0-6940-4516-bed9-73df499f4025","version":"26e63c95-e22d-4218-8648-9eb3dee1c1a6"}
+            -> 200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"e0c3adee-8211-45c6-aab5-7e02e93de09e","version":"24f8f47e-e392-414d-8e97-bdba41047501"}
 OPEN    F-06  Invite codes are short, predictable and can be guessed without limit
           manager makes an invite while Math.random is pinned to 0.123456
             -> code length 6, 10 symbols (20 bits), follows Math.random: yes
@@ -70,6 +76,18 @@ OPEN    F-16  The Android app allows unencrypted traffic
 OPEN    F-17  Android backup is on and the app asks for permissions it does not use
           read the generated AndroidManifest.xml
             -> allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA...
+OPEN    F-13  A client family account can list every staff member in the agency
+          GET /rest/v1/profiles  (one client family account)
+            -> 200 [{"full_name":"Manager Okafor","role":"manager"},{"full_name":"Family of Mrs. Adeyemi","role":"client"},{"full_name":"Carer Quill","role":"carer"}]
+OPEN    F-07  A carer keeps a client's door code long after their last visit is done
+          GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)
+            -> 200 [{"door_code":"4071#"},{"door_code":"9925#"},{"door_code":"3318#"}]
+OPEN    F-14  A care note can be saved with a false date or another visit's photo
+          POST /rest/v1/visit_notes {"created_at":"2020-01-01...","photo_path":"<another visit's file>"}
+            -> 201 [{"id":"ef98e4fb-aa70-40e6-a1c8-27d778d0cda4","visit_id":"d0000000-0000-4000-8000-000000000002","author_id":"28e0a88d-11ac-4328-b8cb-87ad11d69350","body":"Visit done on time","photo_path":"d0000000-0000-4000-8000-000000000001/...
+OPEN    F-10  Signup accepts a weak password with no email confirmation
+          POST /auth/v1/signup {"password":"123456"}
+            -> 200 session issued: true
 
 Checked and fine
 OK      C-1  The anon key and project URL are inside the app
@@ -81,6 +99,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 554 per second
+Invite guessing speed on this machine: 341 per second
 
-12 open, 0 closed, of 12
+16 open, 0 closed, of 16

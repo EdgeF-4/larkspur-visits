@@ -1,6 +1,6 @@
 {
-  "date": "2027-01-01T06:03:36.070Z",
-  "version": "fixed (76e5d57)",
+  "date": "2027-01-01T08:03:26.858Z",
+  "version": "fixed (ff6aded)",
   "results": [
     {
       "id": "F-01",
@@ -87,6 +87,18 @@
         {
           "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
           "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T10:00:00+00:00\",\"client\":\"Ms. Varga\",\"address\":\"27 Tanner Street\",\"notes\":[]}]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)",
+          "response": "joined=true -> 200 {\"rows\":[]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)",
+          "response": "200 {\"rows\":[]}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
+          "response": "400 {\"error\":\"month must be a real month, as YYYY-MM\"}"
         }
       ]
     },
@@ -120,7 +132,7 @@
         },
         {
           "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account",
-          "response": "5 answered, 295 refused; first refusal: 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"too many attempts, try again later\"}"
+          "response": "0 answered, 300 refused; first refusal: 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"sign in first\"}"
         }
       ]
     },
@@ -197,6 +209,50 @@
           "response": "allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE"
         }
       ]
+    },
+    {
+      "id": "F-13",
+      "title": "A client family account can list every staff member in the agency",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /rest/v1/profiles  (one client family account)",
+          "response": "200 [{\"full_name\":\"Family of Mrs. Adeyemi\",\"role\":\"client\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-07",
+      "title": "A carer keeps a client's door code long after their last visit is done",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)",
+          "response": "200 []"
+        }
+      ]
+    },
+    {
+      "id": "F-14",
+      "title": "A care note can be saved with a false date or another visit's photo",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01...\",\"photo_path\":\"<another visit's file>\"}",
+          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"a note's photo must belong to its own visit\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-10",
+      "title": "Signup accepts a weak password with no email confirmation",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
+          "response": "422 session issued: false"
+        }
+      ]
     }
   ],
   "checked": [
@@ -226,8 +282,8 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 455,
-    "answered": 5,
+    "guessesPerSecond": 329,
+    "answered": 0,
     "tries": 300,
     "codeBits": 60
   }

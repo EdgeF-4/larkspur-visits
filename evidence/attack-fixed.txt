@@ -1,6 +1,6 @@
 # command: npm run retest  (attack step)
-# date: 2027-01-01T06:03:36.069Z
-# version: fixed (76e5d57)
+# date: 2027-01-01T08:03:26.858Z
+# version: fixed (ff6aded)
 
 CLOSED  F-01  Master database key is inside the app
           read the keys out of the Android bundle
@@ -36,6 +36,12 @@ CLOSED  F-04  Timesheet export returns any carer's visits on request
             -> 401 {"error":"sign in first"}
           POST /functions/v1/visit-export {"userId":"<someone else>"}  (carer of a different agency)
             -> 200 {"rows":[{"starts_at":"2027-01-01T10:00:00+00:00","client":"Ms. Varga","address":"27 Tanner Street","notes":[]}]}
+          POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)
+            -> joined=true -> 200 {"rows":[]}
+          POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)
+            -> 200 {"rows":[]}
+          POST /functions/v1/visit-export {"month":"9999-99"}
+            -> 400 {"error":"month must be a real month, as YYYY-MM"}
 CLOSED  F-03  Visit photos are on public links
           GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
             -> 400 {"statusCode":"404","error":"Bucket not found","message":"Bucket not found","code":"NoSuchBucket"}
@@ -47,7 +53,7 @@ CLOSED  F-06  Invite codes are short, predictable and can be guessed without lim
           manager makes an invite while Math.random is pinned to 0.123456
             -> code length 12, 32 symbols (60 bits), follows Math.random: no
           POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account
-            -> 5 answered, 295 refused; first refusal: 400 {"code":"P0001","details":null,"hint":null,"message":"too many attempts, try again later"}
+            -> 0 answered, 300 refused; first refusal: 400 {"code":"P0001","details":null,"hint":null,"message":"sign in first"}
 CLOSED  F-12  A manager can switch on the paid plan without paying
           PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)
             -> 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;","message":"permission denied for table agencies"}
@@ -70,6 +76,18 @@ CLOSED  F-16  The Android app allows unencrypted traffic
 CLOSED  F-17  Android backup is on and the app asks for permissions it does not use
           read the generated AndroidManifest.xml
             -> allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE
+CLOSED  F-13  A client family account can list every staff member in the agency
+          GET /rest/v1/profiles  (one client family account)
+            -> 200 [{"full_name":"Family of Mrs. Adeyemi","role":"client"}]
+CLOSED  F-07  A carer keeps a client's door code long after their last visit is done
+          GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)
+            -> 200 []
+CLOSED  F-14  A care note can be saved with a false date or another visit's photo
+          POST /rest/v1/visit_notes {"created_at":"2020-01-01...","photo_path":"<another visit's file>"}
+            -> 400 {"code":"P0001","details":null,"hint":null,"message":"a note's photo must belong to its own visit"}
+CLOSED  F-10  Signup accepts a weak password with no email confirmation
+          POST /auth/v1/signup {"password":"123456"}
+            -> 422 session issued: false
 
 Checked and fine
 OK      C-1  The anon key and project URL are inside the app
@@ -81,6 +99,6 @@ OK      C-3  The main activity is exported
 OK      C-4  Math.random appears in the network code
           src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
 
-Invite guessing speed on this machine: 455 per second
+Invite guessing speed on this machine: 329 per second
 
-0 open, 12 closed, of 12
+0 open, 16 closed, of 16
