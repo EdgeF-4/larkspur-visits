@@ -1,4 +1,4 @@
-import { Directory, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -36,7 +36,7 @@ export default function Visit() {
   const [access, setAccess] = useState<ClientAccess | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<{ data: Blob; type: string } | undefined>();
+  const [photo, setPhoto] = useState<{ data: ArrayBuffer; type: string } | undefined>();
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
@@ -57,8 +57,10 @@ export default function Visit() {
   async function pick() {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
     if (result.canceled) return;
-    const blob = await (await fetch(result.assets[0].uri)).blob();
-    setPhoto({ data: blob, type: 'image/jpeg' });
+    const { uri } = result.assets[0];
+    // As bytes: React Native cannot upload a Blob.
+    const data = Platform.OS === 'web' ? await (await fetch(uri)).arrayBuffer() : await new File(uri).arrayBuffer();
+    setPhoto({ data, type: 'image/jpeg' });
     // The picker leaves its own copy of the photo in the app's cache.
     if (Platform.OS !== 'web') new Directory(Paths.cache, 'ImagePicker').delete();
   }
