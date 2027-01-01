@@ -1,0 +1,22 @@
+commit f5eb89b686996cc00bb77f6a4abb1695ac7e5011
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 06:22:26 2027 +0000
+
+    Fix F-13, F-07, F-14: scope the staff roster by role, time-box a carer's door-code access, and stop a note from carrying a false date or a foreign photo
+
+diff --git a/supabase/migrations/20260103000001_fix_f13_profiles_scope.sql b/supabase/migrations/20260103000001_fix_f13_profiles_scope.sql
+new file mode 100644
+index 0000000..a1a6929
+--- /dev/null
++++ b/supabase/migrations/20260103000001_fix_f13_profiles_scope.sql
+@@ -0,0 +1,10 @@
++-- F-13: a client (or family) account could list every colleague in the
++-- agency, not just the people on their own visits. Only manager and carer
++-- accounts need the agency roster; a client account sees only its own row.
++drop policy "see colleagues" on public.profiles;
++
++create policy "staff see colleagues, clients see only themselves" on public.profiles
++  for select to authenticated using (
++    id = auth.uid()
++    or (agency_id = public.my_agency() and public.my_role() in ('manager', 'carer'))
++  );

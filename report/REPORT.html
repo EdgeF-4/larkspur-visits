@@ -1,456 +1,180 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Larkspur Visits: mobile security assessment</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="page">
-  <p class="label">Own demo project &middot; Larkspur Visits</p>
-  <h1>Mobile security assessment</h1>
-  <p class="dim">Invented company and people. Not client work. Dates: 2027-01-01. Scope: the Larkspur Visits Expo app (Android build artifact and generated manifest) and its Supabase back end, run locally.</p>
-  <h2>Verdict</h2>
-  <p><b>Not ready to ship as tested.</b> 12 issues were planted for this exercise and confirmed open on the first build; a second review of the fixed build then found 4 more, real ones that were never planted, also present on the first build. All 16 are fixed and retested closed in this report; nothing here should be read as describing any other app.</p>
-  <h3>Fix first</h3>
-  <ol class="plain">
-    <li><b>F-01</b> (Critical): Master database key is inside the app</li><li><b>F-02</b> (Critical): Door codes and emergency contacts are readable by anyone</li><li><b>F-03</b> (High): Visit photos are on public links</li>
-  </ol>
-  <h3>By severity</h3>
-  <p>
-    <span class="cover-chip"><span class="sev sev-critical">Critical</span> &times; 2</span>
-    <span class="cover-chip"><span class="sev sev-high">High</span> &times; 4</span>
-    <span class="cover-chip"><span class="sev sev-medium">Medium</span> &times; 8</span>
-    <span class="cover-chip"><span class="sev sev-low">Low</span> &times; 2</span>
-  </p>
-  <h2>How this was tested</h2>
-  <p class="dim">Server-side findings were run as real requests against a local Supabase stack seeded with two invented agencies, five invented people and three invented clients, on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> git tags. A second script, <span class="mono">npm run normal</span>, replays ordinary user journeys on both tags: all pass on both, so the fixes do not break the app. The Android artifact examined is the real JavaScript bundle and the generated Android project (<span class="mono">npx expo export --platform android</span>, <span class="mono">npx expo prebuild --platform android</span>), read directly; it is not an installed APK on a device or emulator, since the Android SDK download host is blocked in this environment (see Not tested). Client-side checks (session storage, the log scrubber, the deep link guard) run the app’s own <span class="mono">src/lib</span> modules under plain Node, with the native Keychain/Keystore, AsyncStorage and log calls replaced by stand-in modules that record what the app hands them; this is not a device or emulator either. Full output is under <span class="mono">evidence/</span>.</p>
-</div>
-<div class="page">
-  
-  <h2>Findings, most severe first</h2>
-  
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-01 &middot; Master database key is inside the app</h3>
-    <span class="finding-id"><span class="sev sev-critical">Critical</span> CVSS 9.8</span>
-  </div>
-  <p class="small">Anyone who downloads the app can pull out a master key and then read, change or delete every agency’s data directly, bypassing the app entirely.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>read the keys out of the Android bundle</div><div class="dim">&rarr; keys found, by role: anon, service_role</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-STORAGE-2, MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</span></div>
-    <div class="k">Effort to fix</div><div>Half a day: move the one screen that used the key to a server function, then rotate the key.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-01: take the master database key out of the app; add carers through a server function</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/admin.ts</span>
-<span class="diff-ctx">+++ b/src/lib/admin.ts</span>
-<span class="diff-ctx">@@ -1,24 +1,11 @@</span>
-<span class="diff-del">-import { createClient } from '@supabase/supabase-js';</span>
-<span class="diff-del">-import { SUPABASE_URL } from './supabase';</span>
-<span class="diff-add">+import { supabase } from './supabase';</span>
-<span class="diff-ctx"> </span>
-<span class="diff-del">-// Managers add carers from the Team screen. Creating a login needs the</span>
-<span class="diff-del">-// service key, so this client is only used by that screen.</span>
-&hellip; full diff: report/diffs/F-01.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>read the keys out of the Android bundle</div><div class="dim">&rarr; keys found, by role: anon</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-02 &middot; Door codes and emergency contacts are readable by anyone</h3>
-    <span class="finding-id"><span class="sev sev-critical">Critical</span> CVSS 9.1</span>
-  </div>
-  <p class="small">Anyone on the internet, signed in or not, can read and rewrite every client’s door code and emergency contact.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>GET /rest/v1/client_access  (anon key, not signed in)</div><div class="dim">&rarr; 200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},{"door_code":"9925#","contact_name":"Neighbor at no. 5","contact_phone...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: turn on row level security for the table.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-02: row level security on door codes and emergency contacts</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">+++ b/supabase/migrations/20260102000001_fix_f02_client_access.sql</span>
-<span class="diff-ctx">@@ -0,0 +1,22 @@</span>
-<span class="diff-add">+-- F-02: this table had no row level security at all.</span>
-<span class="diff-add">+create function public.can_see_client(p_client uuid) returns boolean</span>
-<span class="diff-add">+language sql stable security definer set search_path = '' as $$</span>
-<span class="diff-add">+  select exists (</span>
-<span class="diff-add">+    select 1 from public.clients c</span>
-<span class="diff-add">+    where c.id = p_client and (</span>
-<span class="diff-add">+      c.user_id = auth.uid()</span>
-&hellip; full diff: report/diffs/F-02.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>GET /rest/v1/client_access  (anon key, not signed in)</div><div class="dim">&rarr; 401 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.client_access TO anon;","mes...</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-03 &middot; Visit photos are on public links</h3>
-    <span class="finding-id"><span class="sev sev-high">High</span> CVSS 8.2</span>
-  </div>
-  <p class="small">Visit photos, including ones showing injuries, sit in a public folder that anyone can list and download, and any signed-in carer can write into another agency’s folder.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>GET /storage/v1/object/public/visit-photos/&lt;visit&gt;/photo-1.jpg  (no key at all)</div><div class="dim">&rarr; 200 image/jpeg, photo downloaded</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-STORAGE-1, MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration plus one function: make the bucket private, add storage policies, switch the app to short-lived signed links.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-03: private photo storage with short-lived signed links</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/api.ts</span>
-<span class="diff-ctx">+++ b/src/lib/api.ts</span>
-<span class="diff-ctx">@@ -78,12 +78,14 @@ export async function listNotes(visitId: string): Promise&lt;Note[]&gt; {</span>
-<span class="diff-ctx">     .eq('visit_id', visitId)</span>
-<span class="diff-ctx">     .order('created_at');</span>
-<span class="diff-ctx">   if (error) throw error;</span>
-<span class="diff-del">-  return data.map((n) =&gt; ({</span>
-<span class="diff-del">-    ...n,</span>
-<span class="diff-del">-    photo_url: n.photo_path</span>
-&hellip; full diff: report/diffs/F-03.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>GET /storage/v1/object/public/visit-photos/&lt;visit&gt;/photo-1.jpg  (no key at all)</div><div class="dim">&rarr; 400 {"statusCode":"404","error":"Bucket not found","message":"Bucket not found","code":"NoSuchBucket"}</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-04 &middot; Timesheet export returns any carer's visits on request</h3>
-    <span class="finding-id"><span class="sev sev-high">High</span> CVSS 7.5</span>
-  </div>
-  <p class="small">The monthly timesheet export will hand over any carer’s visits, including other agencies’, to whoever asks for that carer’s id.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>POST /functions/v1/visit-export {"userId":"&lt;someone else&gt;"}  (anon key, not signed in)</div><div class="dim">&rarr; 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. ...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1, MASVS-CODE-4 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One function: read the caller from their own sign-in token instead of the request body, and run the database query under that token so row level security applies (see Retest: the first fix was incomplete).</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-04: the export uses the signed-in user, not a user id from the request</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/api.ts</span>
-<span class="diff-ctx">+++ b/src/lib/api.ts</span>
-<span class="diff-ctx">@@ -110,10 +110,7 @@ export async function completeVisit(id: string) {</span>
-<span class="diff-ctx"> }</span>
-<span class="diff-ctx"> </span>
-<span class="diff-ctx"> export async function exportMyVisits(month: string) {</span>
-<span class="diff-del">-  const { data: auth } = await supabase.auth.getUser();</span>
-<span class="diff-del">-  const { data, error } = await supabase.functions.invoke('visit-export', {</span>
-<span class="diff-del">-    body: { userId: auth.user!.id, month },</span>
-&hellip; full diff: report/diffs/F-04.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>POST /functions/v1/visit-export {"userId":"&lt;someone else&gt;"}  (anon key, not signed in)</div><div class="dim">&rarr; 401 {"error":"sign in first"}</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-06 &middot; Invite codes are short, predictable and can be guessed without limit</h3>
-    <span class="finding-id"><span class="sev sev-high">High</span> CVSS 7.1</span>
-  </div>
-  <p class="small">The invite code that lets a new signup join an agency as staff or a client’s family can be guessed with no limit on tries; guessing it right reads and writes that agency’s data as a member of it.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>manager makes an invite while Math.random is pinned to 0.123456</div><div class="dim">&rarr; code length 6, 10 symbols (20 bits), follows Math.random: yes</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1, MASVS-CRYPTO-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: make the code on the server with a cryptographic random source, and count and cap failed tries per account.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-06: long invite codes made on the server, 48 hour expiry, five tries per quarter hour</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/api.ts</span>
-<span class="diff-ctx">+++ b/src/lib/api.ts</span>
-<span class="diff-ctx">@@ -1,6 +1,5 @@</span>
-<span class="diff-ctx"> import { supabase } from './supabase';</span>
-<span class="diff-ctx"> import { log } from './log';</span>
-<span class="diff-del">-import { makeInviteCode } from './invite';</span>
-<span class="diff-ctx"> import { withRetry } from './retry';</span>
-<span class="diff-ctx"> import type { Agency, ClientAccess, Note, Profile, VisitRow } from './types';</span>
-<span class="diff-ctx"> </span>
-&hellip; full diff: report/diffs/F-06.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>manager makes an invite while Math.random is pinned to 0.123456</div><div class="dim">&rarr; code length 12, 32 symbols (60 bits), follows Math.random: no</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-05 &middot; Any signed-in user reads every agency's clients and notes</h3>
-    <span class="finding-id"><span class="sev sev-high">High</span> CVSS 7.1</span>
-  </div>
-  <p class="small">Any carer, family member or new signup can read every other agency’s clients, visit notes, and can rewrite which client a visit belongs to.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>GET /rest/v1/clients?agency_id=eq.&lt;other agency&gt;  (a stranger who has just signed up)</div><div class="dim">&rarr; 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: scope the read policies to the agency and the people on a visit, and stop plain clients from writing to visits.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-05: scope clients, visits and notes to the agency and the people involved</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">+++ b/supabase/migrations/20260102000002_fix_f05_agency_scope.sql</span>
-<span class="diff-ctx">@@ -0,0 +1,30 @@</span>
-<span class="diff-add">+-- F-05: "signed in" is not a permission. Scope every read to the people involved.</span>
-<span class="diff-add">+create function public.can_see_visit(p_visit uuid) returns boolean</span>
-<span class="diff-add">+language sql stable security definer set search_path = '' as $$</span>
-<span class="diff-add">+  select exists (</span>
-<span class="diff-add">+    select 1 from public.visits v join public.clients c on c.id = v.client_id</span>
-<span class="diff-add">+    where v.id = p_visit and (</span>
-<span class="diff-add">+      c.user_id = auth.uid()</span>
-&hellip; full diff: report/diffs/F-05.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>GET /rest/v1/clients?agency_id=eq.&lt;other agency&gt;  (a stranger who has just signed up)</div><div class="dim">&rarr; 200 []</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-14 &middot; A care note can be saved with a false date or another visit's photo</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 6.5</span>
-  </div>
-  <p class="small">A carer could save a visit note with whatever date they chose, making a late visit look on time, and could attach another visit’s photo to their own note. Found by a second reviewer, not planted; it exists on the vulnerable build too.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>POST /rest/v1/visit_notes {"created_at":"2020-01-01...","photo_path":"&lt;another visit's file&gt;"}</div><div class="dim">&rarr; 201 [{"id":"ef98e4fb-aa70-40e6-a1c8-27d778d0cda4","visit_id":"d0000000-0000-4000-8000-000000000002","author_id":"28e0a88d-11ac-4328-b8cb-87ad11d69350"...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-CODE-4 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One trigger: the server sets the note’s timestamp and rejects a photo path that does not belong to the note’s own visit.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span></div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>POST /rest/v1/visit_notes {"created_at":"2020-01-01...","photo_path":"&lt;another visit's file&gt;"}</div><div class="dim">&rarr; 400 {"code":"P0001","details":null,"hint":null,"message":"a note's photo must belong to its own visit"}</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-07 &middot; A carer keeps a client's door code long after their last visit is done</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 6.5</span>
-  </div>
-  <p class="small">A carer kept read access to a client’s door code and emergency contact through any visit ever assigned to them, including one finished over a year ago. Found by a second reviewer, not planted; it exists on the vulnerable build too.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)</div><div class="dim">&rarr; 200 [{"door_code":"4071#"},{"door_code":"9925#"},{"door_code":"3318#"}]</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: a carer’s access is scoped to a visit that is still upcoming, or finished in the last 14 days.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span></div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)</div><div class="dim">&rarr; 200 []</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-13 &middot; A client family account can list every staff member in the agency</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 6.5</span>
-  </div>
-  <p class="small">A client (family) account could list every manager and carer in the agency by name and role, not only the people on its own visits. Found by a second reviewer, not planted; it exists on the vulnerable build too.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>GET /rest/v1/profiles  (one client family account)</div><div class="dim">&rarr; 200 [{"full_name":"Manager Okafor","role":"manager"},{"full_name":"Family of Mrs. Adeyemi","role":"client"},{"full_name":"Carer Quill","role":"carer"}...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: a client account sees only its own profile row; staff still see their colleagues.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span></div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>GET /rest/v1/profiles  (one client family account)</div><div class="dim">&rarr; 200 [{"full_name":"Family of Mrs. Adeyemi","role":"client"}]</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-08 &middot; Login session is kept in plain app storage</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 5.7</span>
-  </div>
-  <p class="small">The login session sat in the app’s plain storage. Reading it needs physical access to an unlocked phone, a rooted or jailbroken one, or a debuggable build, not a plain backup of a locked phone.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>sign in with the app code, then read the plain app storage</div><div class="dim">&rarr; refresh token readable in plain storage under sb-127-auth-token: {"access_token":"eyJhbGciOiJF...[cut]","token_type":"bearer","expires_in":3600,"expir...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-STORAGE-1 &middot; <span class="mono">CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One small module: move the session into the Keychain/Keystore-backed store, split across entries, with a one-time move for anyone already signed in.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-08: keep the login session in the Keychain and Keystore</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">+++ b/src/lib/sessionStorage.ts</span>
-<span class="diff-ctx">@@ -0,0 +1,56 @@</span>
-<span class="diff-add">+// The login session lives in the Keychain or Keystore. A session is often larger</span>
-<span class="diff-add">+// than one secure entry should be, so it is split into pieces.</span>
-<span class="diff-add">+import AsyncStorage from '@react-native-async-storage/async-storage';</span>
-<span class="diff-add">+import * as SecureStore from 'expo-secure-store';</span>
-<span class="diff-add">+import { Platform } from 'react-native';</span>
-<span class="diff-add">+</span>
-<span class="diff-add">+const PIECE = 600; // characters; at most 1800 bytes</span>
-&hellip; full diff: report/diffs/F-08.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>sign in with the app code, then read the plain app storage</div><div class="dim">&rarr; no session token in plain storage</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-09 &middot; A link can mark a visit done and open an outside page</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 5.4</span>
-  </div>
-  <p class="small">A link a carer is sent to open, for example in a text message made to look like a reminder, marks that carer’s own visit done on their behalf and can send the app to an outside page of the sender’s choosing. Row level security limits this to the carer’s own visit; it is not a way to reach someone else’s.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>open larkspur://visit/&lt;id&gt;?action=complete&amp;next=https://larkspur-login.invalid/signin</div><div class="dim">&rarr; visit status after the link: done; outside pages opened: https://larkspur-login.invalid/signin</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-PLATFORM-1, MASVS-CODE-4 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One small module: links open a screen only, and outside addresses are checked against an allow list.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-09: a link opens a screen and does nothing else</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/deeplink.ts</span>
-<span class="diff-ctx">+++ b/src/lib/deeplink.ts</span>
-<span class="diff-ctx">@@ -1,5 +1,5 @@</span>
-<span class="diff-del">-// larkspur://visit/&lt;id&gt;?action=complete&amp;next=&lt;url&gt;</span>
-<span class="diff-del">-// Reminder texts use these links, so a carer can finish a visit in one tap.</span>
-<span class="diff-add">+// larkspur://visit/&lt;id&gt; opens a visit. Anyone can write such a link, so a link</span>
-<span class="diff-add">+// never changes data, and it only leads to pages on our own help site.</span>
-<span class="diff-ctx"> export type LinkParams = { id?: string; action?: string; next?: string };</span>
-<span class="diff-ctx"> </span>
-&hellip; full diff: report/diffs/F-09.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>open larkspur://visit/&lt;id&gt;?action=complete&amp;next=https://larkspur-login.invalid/signin</div><div class="dim">&rarr; visit status after the link: planned; outside pages opened: none</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-10 &middot; Signup accepts a weak password with no email confirmation</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 5.3</span>
-  </div>
-  <p class="small">Signup accepted a six-character numeric password and issued a session immediately, with no email confirmation step. Found by a second reviewer, not planted; it exists on the vulnerable build too.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>POST /auth/v1/signup {"password":"123456"}</div><div class="dim">&rarr; 200 session issued: true</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-AUTH-1 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>Two config settings: a minimum password strength, and email confirmation before a session is issued.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span></div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>POST /auth/v1/signup {"password":"123456"}</div><div class="dim">&rarr; 422 session issued: false</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-11 &middot; Tokens, door codes and health notes are written to the device log</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 4.6</span>
-  </div>
-  <p class="small">The app writes login tokens, door codes and health notes from visit records to the device log, where adb, a bug report, or another privileged app with log access can read them.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>sign in, open a visit, save a note; read what the app wrote to the device log</div><div class="dim">&rarr; log contains: access token, door code, client name and address, note text (health)</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-STORAGE-2, MASVS-PRIVACY-1 &middot; <span class="mono">CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One small module: log the event and the record id only, and only in development builds.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-11: no tokens, codes or notes in the device log</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/src/lib/api.ts</span>
-<span class="diff-ctx">+++ b/src/lib/api.ts</span>
-<span class="diff-ctx">@@ -8,7 +8,7 @@ const VISIT_COLUMNS = 'id, starts_at, status, clients ( id, display_name, addres</span>
-<span class="diff-ctx"> export async function signIn(email: string, password: string) {</span>
-<span class="diff-ctx">   const { data, error } = await supabase.auth.signInWithPassword({ email, password });</span>
-<span class="diff-ctx">   if (error) throw error;</span>
-<span class="diff-del">-  log('auth', 'signed in', JSON.stringify(data.session));</span>
-<span class="diff-add">+  log('auth', 'signed in');</span>
-<span class="diff-ctx">   return data.session;</span>
-&hellip; full diff: report/diffs/F-11.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>sign in, open a visit, save a note; read what the app wrote to the device log</div><div class="dim">&rarr; no personal data in 0 log lines</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-12 &middot; A manager can switch on the paid plan without paying</h3>
-    <span class="finding-id"><span class="sev sev-medium">Medium</span> CVSS 4.3</span>
-  </div>
-  <p class="small">A manager can turn on the paid plan for their agency by sending one request, with no payment involved.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)</div><div class="dim">&rarr; 200 [{"id":"a0000000-0000-4000-8000-000000000002","name":"Bramblefold Support","plan":"pro"}]</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-CODE-4 &middot; <span class="mono">CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One migration: remove the column from what a manager may write, leave it to the payment webhook.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-12: only the server can change an agency's plan</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/app/team.tsx</span>
-<span class="diff-ctx">+++ b/app/team.tsx</span>
-<span class="diff-ctx">@@ -1,5 +1,5 @@</span>
-<span class="diff-ctx"> import { useCallback, useEffect, useState } from 'react';</span>
-<span class="diff-del">-import { activatePro, createInvite, monthlyReport, myAgency } from '../src/lib/api';</span>
-<span class="diff-add">+import { createInvite, monthlyReport, myAgency } from '../src/lib/api';</span>
-<span class="diff-ctx"> import { addCarer } from '../src/lib/admin';</span>
-<span class="diff-ctx"> import type { Agency } from '../src/lib/types';</span>
-<span class="diff-ctx"> import { Body, Button, Card, Field, Label, Screen, Title } from '../src/ui/theme';</span>
-&hellip; full diff: report/diffs/F-12.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)</div><div class="dim">&rarr; 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;",...</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-16 &middot; The Android app allows unencrypted traffic</h3>
-    <span class="finding-id"><span class="sev sev-low">Low</span> CVSS 3.1</span>
-  </div>
-  <p class="small">The app’s network config still allows plain, unencrypted connections; no working unencrypted endpoint was found to read or change through it, so this is hardening against a future mistake rather than a proven break.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>read the generated AndroidManifest.xml</div><div class="dim">&rarr; usesCleartextTraffic=true</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-NETWORK-1 &middot; <span class="mono">CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One line in the app config.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-16: the Android app refuses unencrypted traffic</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/app.json</span>
-<span class="diff-ctx">+++ b/app.json</span>
-<span class="diff-ctx">@@ -23,7 +23,7 @@</span>
-<span class="diff-ctx">       "expo-secure-store",</span>
-<span class="diff-ctx">       "expo-status-bar",</span>
-<span class="diff-ctx">       "expo-image-picker",</span>
-<span class="diff-del">-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]</span>
-<span class="diff-add">+      ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }]</span>
-<span class="diff-ctx">     ]</span>
-&hellip; full diff: report/diffs/F-16.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>read the generated AndroidManifest.xml</div><div class="dim">&rarr; usesCleartextTraffic=false</div></div>
-</div>
-<div class="finding">
-  <div class="finding-head">
-    <h3>F-17 &middot; Android backup is on and the app asks for permissions it does not use</h3>
-    <span class="finding-id"><span class="sev sev-low">Low</span> CVSS 2.0</span>
-  </div>
-  <p class="small">Android’s automatic backup is left on. The app’s own session storage and files are outside the narrow backup scope it declares, so the exposure is limited to whatever else the OS chooses to back up. The app also asks for microphone, overlay and storage permissions it never uses.</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block"><div>read the generated AndroidManifest.xml</div><div class="dim">&rarr; allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, ...</div></div>
-    <div class="k">MASVS / CVSS</div><div class="small">MASVS-STORAGE-2, MASVS-PLATFORM-1 &middot; <span class="mono">CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N</span></div>
-    <div class="k">Effort to fix</div><div>One line each in the app config.</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block"><span class="diff-ctx"></span>
-<span class="diff-ctx">    Fix F-17: no Android backup, and drop permissions the app does not use</span>
-<span class="diff-ctx"></span>
-<span class="diff-ctx">--- a/app.json</span>
-<span class="diff-ctx">+++ b/app.json</span>
-<span class="diff-ctx">@@ -9,7 +9,14 @@</span>
-<span class="diff-ctx">     "backgroundColor": "#10131A",</span>
-<span class="diff-ctx">     "android": {</span>
-<span class="diff-ctx">       "package": "com.example.larkspurvisits",</span>
-<span class="diff-del">-      "versionCode": 1</span>
-<span class="diff-add">+      "versionCode": 1,</span>
-<span class="diff-add">+      "allowBackup": false,</span>
-&hellip; full diff: report/diffs/F-17.diff</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>  <div>read the generated AndroidManifest.xml</div><div class="dim">&rarr; allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE</div></div>
-</div>
-  <h2>Checked and found fine</h2>
-  <p class="dim">Things that look wrong at a glance but are not, checked the same way as the findings above.</p>
-  <div class="finding"><h3>C-1 &middot; The anon key and the project URL are inside the app</h3><p>By design: the anon key is meant to be public and only works through row level security, which is checked separately below.</p><div class="mono-block">anon key found in bundle; rows it reads without sign-in: profiles 0, agencies 0, invites 0, visits 0, visit_notes 0, clients 0</div></div><div class="finding"><h3>C-2 &middot; A user can write to their own profile row</h3><p>The column grant is narrowed to full_name only, so a user cannot promote themselves or change their agency this way (see finding F-05 for the separate issue that existed with the agency scoping).</p><div class="mono-block">changing own role and agency: 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr...</div></div><div class="finding"><h3>C-3 &middot; The main activity is exported in the Android manifest</h3><p>Needed for the launcher icon and the larkspur:// deep link to work at all; it takes no data from the intent that is not validated (see F-09).</p><div class="mono-block">exported components: activity .MainActivity. Needed for the launcher icon and larkspur:// links.</div></div><div class="finding"><h3>C-4 &middot; Math.random appears in the app’s network code</h3><p>It only spreads out retry timing after a failed request; nothing security-relevant is derived from it (contrast with the invite code in F-06, which is fixed).</p><div class="mono-block">src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)</div></div>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Larkspur Visits: mobile app security assessment</title><link rel="stylesheet" href="style.css"></head><body class="">
+<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
+<h1>Larkspur Visits: mobile app security assessment</h1>
+<p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All 16 findings are fixed, and the same attacks now fail.</p>
+<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. 12 of these flaws were planted for the exercise; the other 4 were real mistakes that a second reviewer found in the version already called fixed.</p>
+<table class="list"><thead><tr><th></th><th>Finding</th><th>Severity</th><th>Retest</th></tr></thead><tbody><tr><td class="num dim">F-01</td><td>Master database key is inside the app</td><td class="num">Critical 9.8</td><td class="closed">closed</td></tr><tr><td class="num dim">F-02</td><td>Door codes and emergency contacts are readable by anyone</td><td class="num">Critical 9.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-03</td><td>Visit photos are on public links</td><td class="num">High 8.2</td><td class="closed">closed</td></tr><tr><td class="num dim">F-04</td><td>Timesheet export returns any carer's visits on request</td><td class="num">High 7.5</td><td class="closed">closed</td></tr><tr><td class="num dim">F-05</td><td>Any signed-in user reads every agency's clients and notes</td><td class="num">High 7.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-06</td><td>Invite codes are short, predictable and can be guessed without limit</td><td class="num">High 7.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-07</td><td>A carer keeps a client's door code long after their last visit is done</td><td class="num">Medium 6.5</td><td class="closed">closed</td></tr><tr><td class="num dim">F-08</td><td>Login session is kept in plain app storage</td><td class="num">Medium 5.7</td><td class="closed">closed</td></tr><tr><td class="num dim">F-09</td><td>A link can mark a visit done and open an outside page</td><td class="num">Medium 5.4</td><td class="closed">closed</td></tr><tr><td class="num dim">F-10</td><td>Signup accepts a weak password with no email confirmation</td><td class="num">Medium 5.3</td><td class="closed">closed</td></tr><tr><td class="num dim">F-11</td><td>Tokens, door codes and health notes are written to the device log</td><td class="num">Medium 4.6</td><td class="closed">closed</td></tr><tr><td class="num dim">F-12</td><td>A manager can switch on the paid plan without paying</td><td class="num">Medium 4.3</td><td class="closed">closed</td></tr><tr><td class="num dim">F-13</td><td>A client family account can list every staff member in the agency</td><td class="num">Medium 4.3</td><td class="closed">closed</td></tr><tr><td class="num dim">F-14</td><td>A care note can be saved with a false date or another visit's photo</td><td class="num">Medium 4.3</td><td class="closed">closed</td></tr><tr><td class="num dim">F-16</td><td>The Android app allows unencrypted traffic</td><td class="num">Low 3.1</td><td class="closed">closed</td></tr><tr><td class="num dim">F-17</td><td>Android backup is on and the app asks for permissions it does not use</td><td class="num">Low 2.0</td><td class="closed">closed</td></tr></tbody></table>
 
-  <h2>OWASP MASVS v2.1.0 coverage</h2>
-  <p class="small dim">Source: github.com/OWASP/masvs, release v2.1.0 (8 categories, 24 controls, includes MASVS-PRIVACY). Retrieved 2027-01-01.</p>
-  <table>
-    <tr><th>Control</th><th>Statement</th><th>As found</th><th>After fixes</th><th>Notes</th></tr>
-    <tr><td class="mono">MASVS-STORAGE-1</td><td>The app securely stores sensitive data.</td><td><b class="status-open">Fail</b> (F-08)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-08</td></tr><tr><td class="mono">MASVS-STORAGE-2</td><td>The app prevents leakage of sensitive data.</td><td><b class="status-open">Fail</b> (F-11, F-17)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-11, F-17</td></tr><tr><td class="mono">MASVS-CRYPTO-1</td><td>The app employs current strong cryptography, used per best practice.</td><td><b class="status-open">Fail</b> (F-06)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-06</td></tr><tr><td class="mono">MASVS-CRYPTO-2</td><td>The app performs key management per best practice.</td><td><span class="dim">Not applicable</span></td><td><span class="dim">Not applicable</span></td><td class="small dim">No app-managed cryptographic keys exist to assess; data at rest relies on the OS keystore (see STORAGE-1).</td></tr><tr><td class="mono">MASVS-AUTH-1</td><td>The app uses secure authentication and authorization protocols.</td><td><b class="status-open">Fail</b> (F-01, F-02, F-05, F-04, F-12, F-13, F-07, F-10)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-01, F-02, F-05, F-04, F-12, F-13, F-07, F-10</td></tr><tr><td class="mono">MASVS-AUTH-2</td><td>The app performs local authentication securely.</td><td><span class="dim">Not applicable</span></td><td><span class="dim">Not applicable</span></td><td class="small dim">The app has no PIN or biometric unlock step; it is not part of this product’s design, not an absent control being scored here.</td></tr><tr><td class="mono">MASVS-AUTH-3</td><td>The app secures sensitive operations with additional authentication.</td><td><span class="not-tested">Gap</span></td><td><span class="not-tested">Gap</span></td><td class="small dim">No step-up confirmation exists before a sensitive action (for example, changing a door code). This is an absent feature, not a coded defect that this round of fixes addressed; it stays open on both builds.</td></tr><tr><td class="mono">MASVS-NETWORK-1</td><td>The app secures all network traffic.</td><td><b class="status-open">Fail</b> (F-16)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-16</td></tr><tr><td class="mono">MASVS-NETWORK-2</td><td>The app performs identity pinning for its own endpoints.</td><td><span class="not-tested">Gap</span></td><td><span class="not-tested">Gap</span></td><td class="small dim">Checked statically: no network security config, TrustKit, or certificate-pinning code exists in either build’s generated Android project. Absent on both; not part of this round’s fixes.</td></tr><tr><td class="mono">MASVS-PLATFORM-1</td><td>The app uses IPC mechanisms securely.</td><td><b class="status-open">Fail</b> (F-09)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-09</td></tr><tr><td class="mono">MASVS-PLATFORM-2</td><td>The app uses WebViews securely.</td><td><span class="dim">Not applicable</span></td><td><span class="dim">Not applicable</span></td><td class="small dim">The app has no WebView.</td></tr><tr><td class="mono">MASVS-PLATFORM-3</td><td>The app uses the user interface securely.</td><td><span class="check-ok">Pass</span></td><td><span class="check-ok">Pass</span></td><td class="small dim">Password fields use secureTextEntry on both builds; the exported main activity is needed for the launcher icon and the larkspur:// link and takes no unvalidated data from the intent (see F-09, a different control, for what that link is allowed to do).</td></tr><tr><td class="mono">MASVS-CODE-1</td><td>The app requires an up-to-date platform version.</td><td><b class="status-open">Fail</b></td><td><b class="status-open">Fail</b></td><td class="small dim">Checked statically in the generated Android project (`android/build.gradle`): minSdkVersion resolves to 24 (Android 7.0, first released 2016), the autolinking plugin’s own default; neither app.json nor the build-properties plugin raises it. Unaddressed on both builds; not part of this round’s fixes.</td></tr><tr><td class="mono">MASVS-CODE-2</td><td>The app has a mechanism for enforcing app updates.</td><td><span class="not-tested">Gap</span></td><td><span class="not-tested">Gap</span></td><td class="small dim">No update channel (for example EAS Update) is wired up in this demo. An absent feature, not a coded defect; open on both builds.</td></tr><tr><td class="mono">MASVS-CODE-3</td><td>The app only uses software components without known vulnerabilities.</td><td><span class="not-tested">Not tested</span></td><td><span class="not-tested">Not tested</span></td><td class="small dim">npm audit (evidence/npm-audit.txt) shows 3 moderate advisories, all in a build-time-only transitive dependency (@expo/fingerprint to minimatch) with no fix released yet; nothing reaches the shipped app. Counted as not tested, not pass or fail, because only one scanner ran and no native (Gradle/CocoaPods) dependency scan was done.</td></tr><tr><td class="mono">MASVS-CODE-4</td><td>The app validates and sanitizes all untrusted inputs.</td><td><b class="status-open">Fail</b> (F-04, F-09, F-14)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-04, F-09, F-14</td></tr><tr><td class="mono">MASVS-RESILIENCE-1</td><td>The app validates the integrity of the platform.</td><td><span class="not-tested">Not tested</span></td><td><span class="not-tested">Not tested</span></td><td class="small dim">Needs a signed release build on a rooted/jailbroken device or emulator; blocked here (the Android SDK host is not reachable from this environment, so there is no on-device test run).</td></tr><tr><td class="mono">MASVS-RESILIENCE-2</td><td>The app implements anti-tampering mechanisms.</td><td><span class="not-tested">Not tested</span></td><td><span class="not-tested">Not tested</span></td><td class="small dim">Same limit as RESILIENCE-1: needs a signed build and a device to attempt repackaging against.</td></tr><tr><td class="mono">MASVS-RESILIENCE-3</td><td>The app implements anti-static analysis mechanisms.</td><td><b class="status-open">Fail</b></td><td><b class="status-open">Fail</b></td><td class="small dim">Observed absent, not assumed: the JS bundle used to extract F-01 and the other client-side findings has no obfuscation beyond Hermes’s own bytecode form, in both builds (minifyEnabled=true only affects the native Kotlin/Java layer, not the JS bundle’s own strings and structure). MASVS-R is an optional, app-specific profile; scored here as a real gap rather than not tested, since it was checked, not skipped.</td></tr><tr><td class="mono">MASVS-RESILIENCE-4</td><td>The app implements anti-dynamic analysis techniques.</td><td><span class="not-tested">Not tested</span></td><td><span class="not-tested">Not tested</span></td><td class="small dim">Would need a running instrumented build (for example under Frida) on a device; blocked here for the same reason as RESILIENCE-1.</td></tr><tr><td class="mono">MASVS-PRIVACY-1</td><td>The app minimizes access to sensitive data and resources.</td><td><b class="status-open">Fail</b> (F-17)</td><td><span class="check-ok">Pass</span></td><td class="small dim">F-17</td></tr><tr><td class="mono">MASVS-PRIVACY-2</td><td>The app prevents identification of the user.</td><td><span class="not-tested">Not tested</span></td><td><span class="not-tested">Not tested</span></td><td class="small dim">No analytics or advertising SDK ships in this app to check; would need a device-level network capture to confirm nothing else is added later.</td></tr><tr><td class="mono">MASVS-PRIVACY-3</td><td>The app is transparent about data collection and usage.</td><td><span class="not-tested">Gap</span></td><td><span class="not-tested">Gap</span></td><td class="small dim">The app has no privacy notice or consent screen. A product and policy gap worth closing before launch, but not a coded defect; open on both builds.</td></tr><tr><td class="mono">MASVS-PRIVACY-4</td><td>The app offers user control over their data.</td><td><span class="not-tested">Gap</span></td><td><span class="not-tested">Gap</span></td><td class="small dim">No account deletion or personal data export feature exists. An absent feature, not a coded defect; open on both builds.</td></tr>
-  </table>
-  <p class="small dim">As found: 10 fail. After fixes: 9 pass, 2 fail, 5 gap (absent feature, not a coded defect), 5 not tested, of 24. Static checks (minSdk, pinning, obfuscation) ran without a device; the four Resilience controls and on-device dynamic checks still need one (see Not tested).</p>
+<h2>Still open</h2>
+<p>The fixes close the findings. They do not make the app finished. Measured against OWASP MASVS v2.1.0, 9 of 24 controls pass now (1 did before), and these do not:</p>
+<ul>
+<li>The app still installs on Android 7, which no longer gets security updates, and its JavaScript is not obfuscated.</li>
+<li>Five things an app holding health data should have are missing: a second check before sensitive changes, certificate pinning, a way to force an update, a privacy notice, and account deletion and export.</li>
+<li>Nothing was run on a phone. The Android SDK could not be downloaded on the test machine, so there was no installed app to attack. That leaves 5 controls untested.</li>
+</ul>
 
-  <h2>Not tested</h2>
-  <ul class="plain">
-    <li>Anything that needs an installed APK on a real or emulated Android device: the Android SDK download host (dl.google.com) is blocked in this environment, so resilience (MASVS-RESILIENCE-1 to 4), on-device certificate pinning (MASVS-NETWORK-2), platform version gating (MASVS-CODE-1) and update enforcement (MASVS-CODE-2) were not run. What it needs: a machine that can reach dl.google.com and mas.owasp.org, an Android emulator or device, and MASTG's dynamic test tools.</li>
-    <li>iOS. The app is configured for iOS (app.json) but only the Android artifact was built and analyzed, per the assessment plan. What it needs: a macOS host with Xcode for a comparable iOS build and IPA analysis.</li>
-    <li>Local authentication (MASVS-AUTH-2, MASVS-AUTH-3) and data export or deletion (MASVS-PRIVACY-4): these screens do not exist in the app yet. What it needs: building the feature, then testing it.</li>
-    <li>A privacy notice or consent screen (MASVS-PRIVACY-3): none exists yet. What it needs: the product and legal text, then a check that it is shown before data collection.</li>
-    <li>A full native dependency scan (Gradle and CocoaPods advisories) beyond <span class="mono">npm audit</span>. What it needs: a Java/Gradle-aware SCA tool with network access to its advisory feed.</li>
-    <li>Load and denial-of-service testing. Out of scope by design for this assessment: the host is shared with other work and this is a defensive exercise.</li>
-    <li>Penetration of Supabase's own platform code (GoTrue, PostgREST, Storage, the Postgres engine itself). This assessment treats that software as trusted infrastructure and tests only how this app is configured on top of it.</li>
-  </ul>
-  <h2>How to re-run this</h2>
-  <ol class="plain">
-    <li>Clone the repo, run <span class="mono">npm install</span>.</li>
-    <li><span class="mono">npm run retest</span> runs the full assessment on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> tags, writes <span class="mono">evidence/</span> and the report screenshots, and fails (non-zero exit) if a result does not match what this report says.</li>
-    <li><span class="mono">npm run attack</span> and <span class="mono">npm run normal</span> run just those two steps against the current working tree.</li>
-    <li><span class="mono">npm run unit</span> runs the client-side unit tests (session storage, the log scrubber, the deep link guard).</li>
-  </ol>
-  <p class="dim small">Local test stack only, on the machine's own loopback address, ports in the 56000s. Generated fake Supabase keys throughout; no real account, service or person.</p>
-</div></body></html>
+<h2>How it was tested</h2>
+<p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. Eleven everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
+<p>The app itself was read, not run: the exported Android JavaScript bundle and the generated Android project. The session, log and link findings run the app's own modules in Node, with stand-ins for the phone's storage and log.</p>
+<p>As a last check, each fix was taken out again on its own. Each time, exactly that one finding came back.</p>
+
+<h2>Findings</h2>
+<p>Most severe first. Each one shows the request, the answer before and after the fix, and the lines that changed. Long answers are cut, and error answers are shown as status and message; the full ones are in <span class="mono">evidence/</span>. All keys belong to a local test stack.</p>
+
+<section class="finding" id="F-01">
+  <div class="head"><h3><span class="num dim">F-01</span>&ensp;Master database key is inside the app</h3><span class="rating Critical">Critical 9.8</span></div>
+  <p>Anyone who downloads the app can pull the master key out of it, then read, change or delete every agency's data without using the app at all.</p>
+  <dl class="ex"><dt>Ask</dt><dd>read the keys out of the Android bundle</dd><dt>Before</dt><dd class="open">keys found, by role: anon, service_role</dd><dt>After</dt><dd class="closed">keys found, by role: anon</dd><dt>Ask</dt><dd>GET /rest/v1/client_access  (key from the bundle: eyJhbGciOiJI...)</dd><dt>Before</dt><dd class="open">200 [{"door_code":"4071#","contact_phone":"555-0142"},
+ {"door_code":"9925#","contact_phone":"555-0177"},
+ {"door_code":"3318#","contact_phone":"555-0163"}]</dd><dt>Ask again</dt><dd>replay the key taken from the old build (signing secret rotated)</dd><dt>After</dt><dd class="closed">401 No suitable key or wrong key type</dd></dl>
+  <div class="diff"><span class="del">- const admin = createClient(SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_SERVICE_KEY!, {</span><span class="dim">...</span><span class="add">+   const { data, error } = await supabase.functions.invoke('add-carer', {</span><span class="add">+     body: { email, password, fullName },</span></div>
+  <p>The new server function checks that the caller is a manager. The signing secret was rotated, so the key in old copies of the app is dead.</p>
+  <p class="refs">Fix: Half a day: move the one screen that used the key to a server function, then rotate the key. File: src/lib/admin.ts<br>MASVS-STORAGE-2, MASVS-AUTH-1. CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</p>
+</section>
+<section class="finding" id="F-02">
+  <div class="head"><h3><span class="num dim">F-02</span>&ensp;Door codes and emergency contacts are readable by anyone</h3><span class="rating Critical">Critical 9.1</span></div>
+  <p>Anyone on the internet can read and rewrite every client's door code and emergency contact. No sign-in is needed.</p>
+  <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/client_access  (anon key, not signed in)</dd><dt>Before</dt><dd class="open">200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},
+ {"door_code":"9925#","contact_name":"Neighbor at no. 5","contact_phone":"555-0177"},
+ {"door_code":"3318#","contact_name":"Son","con...</dd><dt>After</dt><dd class="closed">401 permission denied for table client_access</dd><dt>Ask</dt><dd>PATCH /rest/v1/client_access {"door_code":"0000#"}  (anon key, not signed in)</dd><dt>Before</dt><dd class="open">200 [{"client_id":"c0000000-0000-4000-8000-000000000003","door_code":"0000#","contact_name":"Son","contact_phone":"555-0163"}]</dd><dt>After</dt><dd class="closed">401 permission denied for table client_access</dd></dl>
+  <div class="diff"><span class="add">+ alter table public.client_access enable row level security;</span><span class="add">+ revoke all on public.client_access from anon;</span><span class="add">+ create policy "people who visit this home read its access details" on public.client_access</span><span class="add">+   for select to authenticated using (public.can_see_client(client_id));</span></div>
+  
+  <p class="refs">Fix: One migration: turn on row level security for the table. File: supabase/migrations/20260102000001_fix_f02_client_access.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</p>
+</section>
+<section class="finding" id="F-03">
+  <div class="head"><h3><span class="num dim">F-03</span>&ensp;Visit photos are on public links</h3><span class="rating High">High 8.2</span></div>
+  <p>Visit photos, including ones that show injuries, can be listed and downloaded by anyone, and any signed-in carer can add files to another agency's visits.</p>
+  <dl class="ex"><dt>Ask</dt><dd>GET /storage/v1/object/public/visit-photos/&lt;visit&gt;/photo-1.jpg  (no key at all)</dd><dt>Before</dt><dd class="open">200 image/jpeg, photo downloaded</dd><dt>After</dt><dd class="closed">400 Bucket not found</dd><dt>Ask</dt><dd>POST a file into another agency's visit folder  (carer of a different agency)</dd><dt>Before</dt><dd class="open">200 {"Key":"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg","Id":"6ac13215-82fc-4b00-98a0-09f43cd0535b","version":"2c71e518-bed1-4a2b-ab6a-e57f88fc0cf1"}</dd><dt>After</dt><dd class="closed">400 Unauthorized</dd></dl>
+  <div class="diff"><span class="add">+ update storage.buckets</span><span class="add">+ set public = false, file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png']</span><span class="add">+ where id = 'visit-photos';</span><span class="dim">...</span><span class="add">+ create policy "involved people view photos" on storage.objects</span><span class="add">+   for select to authenticated using (bucket_id = 'visit-photos' and public.can_see_photo(name));</span></div>
+  <p>The app now asks for a signed link that stops working after five minutes.</p>
+  <p class="refs">Fix: One migration plus one function: make the bucket private, add storage policies, switch the app to short-lived signed links. File: supabase/migrations/20260102000003_fix_f03_private_photos.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N</p>
+</section>
+<section class="finding" id="F-04">
+  <div class="head"><h3><span class="num dim">F-04</span>&ensp;Timesheet export returns any carer's visits on request</h3><span class="rating High">High 7.5</span></div>
+  <p>The monthly timesheet export hands over any carer's visits, with client addresses and care notes, to whoever sends that carer's id.</p>
+  <dl class="ex"><dt>Ask</dt><dd>POST /functions/v1/visit-export {"userId":"&lt;someone else&gt;"}  (anon key, not signed in)</dd><dt>Before</dt><dd class="open">200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},
+ {"starts_at":"2027...</dd><dt>After</dt><dd class="closed">401 sign in first</dd><dt>Ask</dt><dd>POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)</dd><dt>Before</dt><dd class="open">200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},
+ {"starts_at":"2027...</dd><dt>After</dt><dd class="closed">200 {"rows":[]}</dd></dl>
+  <div class="diff"><span class="del">- const { userId, month } = await req.json();</span><span class="add">+ const userId = (await who.json()).id;</span><span class="dim">...</span><span class="del">- const res = await fetch(query, { headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` } });</span><span class="add">+ const res = await fetch(query, { headers: { apikey: anonKey, authorization } });</span></div>
+  <p>The first fix changed only who the caller could claim to be. The second review showed that a carer who had left an agency still got its visits, because the query ran with the server key. The last line above is what closed it.</p>
+  <p class="refs">Fix: One function: read the caller from their own sign-in token instead of the request body, and run the database query under that token so row level security applies. File: supabase/functions/visit-export/index.ts<br>MASVS-AUTH-1, MASVS-CODE-4. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</p>
+</section>
+<section class="finding" id="F-05">
+  <div class="head"><h3><span class="num dim">F-05</span>&ensp;Any signed-in user reads every agency's clients and notes</h3><span class="rating High">High 7.1</span></div>
+  <p>Any carer, family member or new signup can read every agency's clients and visit notes, and can point a visit at another agency's client.</p>
+  <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/clients?agency_id=eq.&lt;other agency&gt;  (a stranger who has just signed up)</dd><dt>Before</dt><dd class="open">200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},
+ {"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]</dd><dt>After</dt><dd class="closed">200 []</dd><dt>Ask</dt><dd>PATCH /rest/v1/visits?id=eq.&lt;own visit&gt; {"client_id":"&lt;other agency client&gt;"}</dd><dt>Before</dt><dd class="open">200 [{"id":"d0000000-0000-4000-8000-000000000003","agency_id":"a0000000-0000-4000-8000-000000000002","client_id":"c0000000-0000-4000-8000-000000000001","carer_id":"6031b12c-7749-4ebb-8533-e84c4c522d2e","starts_...</dd><dt>After</dt><dd class="closed">403 permission denied for table visits</dd></dl>
+  <div class="diff"><span class="add">+ drop policy "signed in users read clients" on public.clients;</span><span class="add">+ create policy "involved people read clients" on public.clients</span><span class="add">+   for select to authenticated using (public.can_see_client(id));</span><span class="dim">...</span><span class="add">+ revoke insert, update, delete on public.visits from anon, authenticated;</span><span class="add">+ grant update (status) on public.visits to authenticated;</span></div>
+  <p>Visits and notes get the same treatment.</p>
+  <p class="refs">Fix: One migration: scope the read policies to the agency and the people on a visit, and stop plain clients from writing to visits. File: supabase/migrations/20260102000002_fix_f05_agency_scope.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N</p>
+</section>
+<section class="finding" id="F-06">
+  <div class="head"><h3><span class="num dim">F-06</span>&ensp;Invite codes are short, predictable and can be guessed without limit</h3><span class="rating High">High 7.1</span></div>
+  <p>The code that lets a new person join an agency is six digits, made from a predictable source, and can be guessed without limit. A right guess gives that agency's data.</p>
+  <dl class="ex"><dt>Ask</dt><dd>manager makes an invite while Math.random is pinned to 0.123456</dd><dt>Before</dt><dd class="open">code length 6, 10 symbols (20 bits), follows Math.random: yes</dd><dt>After</dt><dd class="closed">code length 12, 32 symbols (60 bits), follows Math.random: no</dd><dt>Ask</dt><dd>POST /rest/v1/rpc/redeem_invite  x300 wrong codes  (one new, confirmed account)</dd><dt>Before</dt><dd class="open">300 answered, 0 refused</dd><dt>After</dt><dd class="closed">5 answered, 295 refused; first refusal: 400 too many attempts, try again later</dd></dl>
+  <div class="diff"><span class="add">+ bytes bytea := extensions.gen_random_bytes(12);</span><span class="dim">...</span><span class="add">+ if (select count(*) from public.invite_failures</span><span class="add">+     where user_id = auth.uid() and at &gt; now() - interval '15 minutes') &gt;= 5 then</span><span class="add">+   raise exception 'too many attempts, try again later';</span></div>
+  <p>The limit is per account, and someone could open more accounts. The 60-bit code is what makes guessing hopeless; the limit makes an attempt slow and visible. Codes also expire after 48 hours.</p>
+  <p class="refs">Fix: One migration: make the code on the server with a cryptographic random source, and count and cap failed tries per account. File: supabase/migrations/20260102000004_fix_f06_invites.sql<br>MASVS-AUTH-1, MASVS-CRYPTO-1. API4:2023 Unrestricted Resource Consumption. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N</p>
+</section>
+<section class="finding" id="F-07">
+  <div class="head"><h3><span class="num dim">F-07</span>&ensp;A carer keeps a client's door code long after their last visit is done</h3><span class="rating Medium">Medium 6.5</span></div>
+  <p>A carer keeps a client's door code and emergency contact for good, even when the last visit was more than a year ago.</p>
+  <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/client_access  (carer whose only visit to this client finished over a year ago)</dd><dt>Before</dt><dd class="open">200 [{"door_code":"4071#"},
+ {"door_code":"9925#"},
+ {"door_code":"3318#"}]</dd><dt>After</dt><dd class="closed">200 []</dd></dl>
+  <div class="diff"><span class="add">+ where v.client_id = c.id and v.carer_id = auth.uid()</span><span class="add">+   and v.starts_at &gt; now() - interval '14 days'))</span></div>
+  <p>On the first build the wider hole in F-02 gave the same access; this one only shows once F-02 is closed. Fourteen days is a guess at what the agency needs. It is one number, and the agency should choose it.</p>
+  <p class="refs">Fix: One migration: a carer’s access is scoped to a visit that is still upcoming, or finished in the last 14 days. File: supabase/migrations/20260103000002_fix_f07_door_code_window.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</p>
+</section>
+<section class="finding" id="F-08">
+  <div class="head"><h3><span class="num dim">F-08</span>&ensp;Login session is kept in plain app storage</h3><span class="rating Medium">Medium 5.7</span></div>
+  <p>The login session sits in the app's plain storage. Reading it takes the phone in hand and a way past the lock (unlocked, rooted or a debug build), but then the account is theirs.</p>
+  <dl class="ex"><dt>Ask</dt><dd>sign in with the app code, then read the plain app storage</dd><dt>Before</dt><dd class="open">refresh token readable in plain storage under sb-127-auth-token: {"access_token":"eyJhbGciOiJF...[cut]","token_type":"bearer","expires_in":3600,"expires_at...</dd><dt>After</dt><dd class="closed">no session token in plain storage</dd></dl>
+  <div class="diff"><span class="del">- storage: AsyncStorage,</span><span class="add">+ storage: sessionStorage,</span></div>
+  <p>The new module (src/lib/sessionStorage.ts) keeps the session in the Keychain or Keystore and moves an old plain copy across once, then deletes it.</p>
+  <p class="refs">Fix: One small module: move the session into the Keychain/Keystore-backed store, split across entries, with a one-time move for anyone already signed in. File: src/lib/supabase.ts<br>MASVS-STORAGE-1. CVSS 3.1 AV:P/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</p>
+</section>
+<section class="finding" id="F-09">
+  <div class="head"><h3><span class="num dim">F-09</span>&ensp;A link can mark a visit done and open an outside page</h3><span class="rating Medium">Medium 5.4</span></div>
+  <p>A link sent to a carer, for example in a text that looks like a reminder, marks that carer's own visit as done and can send them to any outside page, such as a fake login.</p>
+  <dl class="ex"><dt>Ask</dt><dd>open larkspur://visit/&lt;id&gt;?action=complete&amp;next=https://larkspur-login.invalid/signin</dd><dt>Before</dt><dd class="open">visit status after the link: done; outside pages opened: https://larkspur-login.invalid/signin</dd><dt>After</dt><dd class="closed">visit status after the link: planned; outside pages opened: none</dd></dl>
+  <div class="diff"><span class="del">- if (params.action === 'complete') await actions.complete(params.id);</span><span class="del">- if (params.next) await actions.openUrl(params.next);</span><span class="add">+ const url = params.next ? safeNext(params.next) : null;</span><span class="add">+ if (url) await actions.openUrl(url);</span></div>
+  
+  <p class="refs">Fix: One small module: links open a screen only, and outside addresses are checked against an allow list. File: src/lib/deeplink.ts<br>MASVS-PLATFORM-1, MASVS-CODE-4. CVSS 3.1 AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N</p>
+</section>
+<section class="finding" id="F-10">
+  <div class="head"><h3><span class="num dim">F-10</span>&ensp;Signup accepts a weak password with no email confirmation</h3><span class="rating Medium">Medium 5.3</span></div>
+  <p>Signup takes the password 123456 and signs the person in at once, without checking that the email address is theirs.</p>
+  <dl class="ex"><dt>Ask</dt><dd>POST /auth/v1/signup {"password":"123456"}</dd><dt>Before</dt><dd class="open">200 account created: true</dd><dt>After</dt><dd class="closed">422 account created: false; {"code":422,"error_code":"weak_password","msg":"Password should be at least 10 characters. Password should contain at le...</dd><dt>Ask</dt><dd>POST /auth/v1/signup  (good password, an email address nobody confirmed)</dd><dt>Before</dt><dd class="open">200 session issued: true</dd><dt>After</dt><dd class="closed">200 session issued: false</dd></dl>
+  <div class="diff"><span class="add">+ minimum_password_length = 10</span><span class="add">+ password_requirements = "lower_upper_letters_digits"</span><span class="dim">...</span><span class="del">- enable_confirmations = false</span><span class="add">+ enable_confirmations = true</span></div>
+  
+  <p class="refs">Fix: Two config settings: a minimum password strength, and email confirmation before a session is issued. File: supabase/config.toml<br>MASVS-AUTH-1. API2:2023 Broken Authentication. CVSS 3.1 AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N</p>
+</section>
+<section class="finding" id="F-11">
+  <div class="head"><h3><span class="num dim">F-11</span>&ensp;Tokens, door codes and health notes are written to the device log</h3><span class="rating Medium">Medium 4.6</span></div>
+  <p>The app writes login tokens, door codes and health notes to the device log, where a bug report or a connected computer can read them.</p>
+  <dl class="ex"><dt>Ask</dt><dd>sign in, open a visit, save a note; read what the app wrote to the device log</dd><dt>Before</dt><dd class="open">log contains: access token, door code, client name and address, note text (health)</dd><dt>After</dt><dd class="closed">no personal data in 0 log lines</dd></dl>
+  <div class="diff"><span class="del">- log('auth', 'signed in', JSON.stringify(data.session));</span><span class="add">+ log('auth', 'signed in');</span><span class="dim">...</span><span class="del">- log('visit', 'opened', visit.clients, access.data);</span><span class="add">+ log('visit', 'opened', { visit: id });</span></div>
+  <p>Release builds now log nothing at all.</p>
+  <p class="refs">Fix: One small module: log the event and the record id only, and only in development builds. File: src/lib/api.ts<br>MASVS-STORAGE-2, MASVS-PRIVACY-1. CVSS 3.1 AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</p>
+</section>
+<section class="finding" id="F-12">
+  <div class="head"><h3><span class="num dim">F-12</span>&ensp;A manager can switch on the paid plan without paying</h3><span class="rating Medium">Medium 4.3</span></div>
+  <p>A manager can turn on the paid plan by sending one request. No payment is involved.</p>
+  <dl class="ex"><dt>Ask</dt><dd>PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)</dd><dt>Before</dt><dd class="open">200 [{"id":"a0000000-0000-4000-8000-000000000002","name":"Bramblefold Support","plan":"pro"}]</dd><dt>After</dt><dd class="closed">403 permission denied for table agencies</dd><dt>Ask</dt><dd>POST /rest/v1/rpc/monthly_report  (paid feature)</dd><dt>Before</dt><dd class="open">200 {"visits":1,"done":0}</dd><dt>After</dt><dd class="closed">400 the monthly report needs the Pro plan</dd></dl>
+  <div class="diff"><span class="add">+ revoke insert, update, delete on public.agencies from anon, authenticated;</span><span class="add">+ grant update (name) on public.agencies to authenticated;</span></div>
+  
+  <p class="refs">Fix: One migration: remove the column from what a manager may write, leave it to the payment webhook. File: supabase/migrations/20260102000005_fix_f12_plan.sql<br>MASVS-AUTH-1. API3:2023 Broken Object Property Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N</p>
+</section>
+<section class="finding" id="F-13">
+  <div class="head"><h3><span class="num dim">F-13</span>&ensp;A client family account can list every staff member in the agency</h3><span class="rating Medium">Medium 4.3</span></div>
+  <p>A client's family account can list every manager and carer in the agency by name and role, not only the people on their own visits.</p>
+  <dl class="ex"><dt>Ask</dt><dd>GET /rest/v1/profiles  (one client family account)</dd><dt>Before</dt><dd class="open">200 [{"full_name":"Manager Okafor","role":"manager"},
+ {"full_name":"Family of Mrs. Adeyemi","role":"client"},
+ {"full_name":"Carer Quill","role":"carer"}]</dd><dt>After</dt><dd class="closed">200 [{"full_name":"Family of Mrs. Adeyemi","role":"client"}]</dd></dl>
+  <div class="diff"><span class="add">+ id = auth.uid()</span><span class="add">+ or (agency_id = public.my_agency() and public.my_role() in ('manager', 'carer'))</span></div>
+  
+  <p class="refs">Fix: One migration: a client account sees only its own profile row; staff still see their colleagues. File: supabase/migrations/20260103000001_fix_f13_profiles_scope.sql<br>MASVS-AUTH-1. API1:2023 Broken Object Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N</p>
+</section>
+<section class="finding" id="F-14">
+  <div class="head"><h3><span class="num dim">F-14</span>&ensp;A care note can be saved with a false date or another visit's photo</h3><span class="rating Medium">Medium 4.3</span></div>
+  <p>A carer can save a visit note with any date they like, so a late visit looks on time, and can attach a photo that belongs to another visit.</p>
+  <dl class="ex"><dt>Ask</dt><dd>POST /rest/v1/visit_notes {"created_at":"2020-01-01T00:00:00Z"}</dd><dt>Before</dt><dd class="open">201 [{"id":"1cc7e58c-cc06-4249-90b1-bb405b19b739","created_at":"2020-01-01T00:00:00+00:00","photo_path":null}]</dd><dt>After</dt><dd class="closed">201 [{"id":"cbb002eb-6b33-4e75-927f-0b5bec4649c0","created_at":"2027-01-01T08:15:33.128257+00:00","photo_path":null}]</dd><dt>Ask</dt><dd>POST /rest/v1/visit_notes {"photo_path":"&lt;another visit's photo&gt;"}</dd><dt>Before</dt><dd class="open">201 [{"id":"d5ed9559-7d93-423d-abb3-ab7145e022db","created_at":"2027-01-01T08:14:22.983427+00:00","photo_path":"d0000000-0000-4000-8000-000000000001/foreign.jpg"}]</dd><dt>After</dt><dd class="closed">400 a note's photo must belong to its own visit</dd></dl>
+  <div class="diff"><span class="add">+ new.created_at := now();</span><span class="add">+ if new.photo_path is not null and split_part(new.photo_path, '/', 1) &lt;&gt; new.visit_id::text then</span><span class="add">+   raise exception 'a note''s photo must belong to its own visit';</span></div>
+  
+  <p class="refs">Fix: One trigger: the server sets the note’s timestamp and rejects a photo path that does not belong to the note’s own visit. File: supabase/migrations/20260103000003_fix_f14_note_integrity.sql<br>MASVS-CODE-4. API3:2023 Broken Object Property Level Authorization. CVSS 3.1 AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N</p>
+</section>
+<section class="finding" id="F-16">
+  <div class="head"><h3><span class="num dim">F-16</span>&ensp;The Android app allows unencrypted traffic</h3><span class="rating Low">Low 3.1</span></div>
+  <p>The Android app allows unencrypted connections. Nothing in the app uses one today, so this guards against a future mistake.</p>
+  <dl class="ex"><dt>Ask</dt><dd>read the generated AndroidManifest.xml</dd><dt>Before</dt><dd class="open">usesCleartextTraffic=true</dd><dt>After</dt><dd class="closed">usesCleartextTraffic=false</dd></dl>
+  <div class="diff"><span class="del">- ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]</span><span class="add">+ ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }]</span></div>
+  
+  <p class="refs">Fix: One line in the app config. File: app.json<br>MASVS-NETWORK-1. CVSS 3.1 AV:A/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N</p>
+</section>
+<section class="finding" id="F-17">
+  <div class="head"><h3><span class="num dim">F-17</span>&ensp;Android backup is on and the app asks for permissions it does not use</h3><span class="rating Low">Low 2.0</span></div>
+  <p>Android's automatic backup is on, and the app asks for microphone, overlay and storage access that it never uses.</p>
+  <dl class="ex"><dt>Ask</dt><dd>read the generated AndroidManifest.xml</dd><dt>Before</dt><dd class="open">allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VI...</dd><dt>After</dt><dd class="closed">allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE</dd></dl>
+  <div class="diff"><span class="add">+ "allowBackup": false,</span><span class="add">+ "blockedPermissions": [</span><span class="add">+   "android.permission.RECORD_AUDIO",</span><span class="add">+   "android.permission.SYSTEM_ALERT_WINDOW",</span></div>
+  
+  <p class="refs">Fix: One line each in the app config. File: app.json<br>MASVS-STORAGE-2, MASVS-PRIVACY-1. CVSS 3.1 AV:P/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N</p>
+</section>
+
+<div class="keep"><h2>Looks wrong, is fine</h2>
+<p><b>The anon key and the project URL are inside the app.</b> By design: the anon key is meant to be public and only works through row level security, which is checked separately below.</p><p><b>A user can write to their own profile row.</b> The column grant is narrowed to full_name only, so a user cannot promote themselves or change their agency this way.</p><p><b>The main activity is exported in the Android manifest.</b> Needed for the launcher icon and the larkspur:// deep link to work at all; it takes no data from the intent that is not validated (see F-09).</p><p><b>Math.random appears in the app’s network code.</b> It only spreads out retry timing after a failed request; nothing security-relevant is derived from it (contrast with the invite code in F-06, which is fixed).</p></div>
+
+<h2 class="newpage">OWASP MASVS v2.1.0, all 24 controls</h2>
+<p class="dim">Wording from github.com/OWASP/masvs, release v2.1.0. "Missing" means the app has no such feature.</p>
+<table class="masvs"><thead><tr><th></th><th>Control</th><th class="res">Before</th><th class="res">After</th></tr></thead><tbody><tr><td class="num">STORAGE-1</td><td>The app securely stores sensitive data.<br><span class="dim">F-08</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">STORAGE-2</td><td>The app prevents leakage of sensitive data.<br><span class="dim">F-01, F-11, F-17</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">CRYPTO-1</td><td>The app employs current strong cryptography, used per best practice.<br><span class="dim">F-06</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">CRYPTO-2</td><td>The app performs key management per best practice.<br><span class="dim">The app manages no keys of its own. Stored data relies on the phone's keystore (STORAGE-1).</span></td><td data-l="Before" class="dim">Does not apply</td><td data-l="After" class="dim">Does not apply</td></tr><tr><td class="num">AUTH-1</td><td>The app uses secure authentication and authorization protocols.<br><span class="dim">F-01, F-02, F-05, F-04, F-03, F-06, F-12, F-13, F-07, F-10</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">AUTH-2</td><td>The app performs local authentication securely.<br><span class="dim">The app has no PIN or fingerprint step.</span></td><td data-l="Before" class="dim">Does not apply</td><td data-l="After" class="dim">Does not apply</td></tr><tr><td class="num">AUTH-3</td><td>The app secures sensitive operations with additional authentication.<br><span class="dim">Nothing asks the user to confirm who they are before a sensitive change, such as a new door code.</span></td><td data-l="Before" class="dim">Missing</td><td data-l="After" class="dim">Missing</td></tr><tr><td class="num">NETWORK-1</td><td>The app secures all network traffic.<br><span class="dim">F-16</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">NETWORK-2</td><td>The app performs identity pinning for its own endpoints.<br><span class="dim">Read in the generated Android project: no pinning configuration or code in either build.</span></td><td data-l="Before" class="dim">Missing</td><td data-l="After" class="dim">Missing</td></tr><tr><td class="num">PLATFORM-1</td><td>The app uses IPC mechanisms securely.<br><span class="dim">F-09</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">PLATFORM-2</td><td>The app uses WebViews securely.<br><span class="dim">The app has no WebView.</span></td><td data-l="Before" class="dim">Does not apply</td><td data-l="After" class="dim">Does not apply</td></tr><tr><td class="num">PLATFORM-3</td><td>The app uses the user interface securely.<br><span class="dim">Password fields are hidden as typed on both builds.</span></td><td data-l="Before" class="closed">Pass</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">CODE-1</td><td>The app requires an up-to-date platform version.<br><span class="dim">Read in the generated Android project: the lowest version allowed is API 24 (Android 7.0, 2016), the default. Neither build raises it.</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="open">Fail</td></tr><tr><td class="num">CODE-2</td><td>The app has a mechanism for enforcing app updates.<br><span class="dim">No update channel is set up.</span></td><td data-l="Before" class="dim">Missing</td><td data-l="After" class="dim">Missing</td></tr><tr><td class="num">CODE-3</td><td>The app only uses software components without known vulnerabilities.<br><span class="dim">npm audit shows 3 moderate warnings, all in a build tool that does not ship, with no fix released. No scan of native packages was done, so this is not scored.</span></td><td data-l="Before" class="dim">Not tested</td><td data-l="After" class="dim">Not tested</td></tr><tr><td class="num">CODE-4</td><td>The app validates and sanitizes all untrusted inputs.<br><span class="dim">F-04, F-09, F-14</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">RESILIENCE-1</td><td>The app validates the integrity of the platform.<br><span class="dim">Needs a signed build on a rooted phone or emulator.</span></td><td data-l="Before" class="dim">Not tested</td><td data-l="After" class="dim">Not tested</td></tr><tr><td class="num">RESILIENCE-2</td><td>The app implements anti-tampering mechanisms.<br><span class="dim">Needs a signed build to repackage and run.</span></td><td data-l="Before" class="dim">Not tested</td><td data-l="After" class="dim">Not tested</td></tr><tr><td class="num">RESILIENCE-3</td><td>The app implements anti-static analysis mechanisms.<br><span class="dim">The JavaScript bundle has no obfuscation beyond the Hermes bytecode format, in both builds. That is how the key in F-01 was found. This control is optional for most apps.</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="open">Fail</td></tr><tr><td class="num">RESILIENCE-4</td><td>The app implements anti-dynamic analysis techniques.<br><span class="dim">Needs a running build on a device, for example under Frida.</span></td><td data-l="Before" class="dim">Not tested</td><td data-l="After" class="dim">Not tested</td></tr><tr><td class="num">PRIVACY-1</td><td>The app minimizes access to sensitive data and resources.<br><span class="dim">F-11, F-17</span></td><td data-l="Before" class="open">Fail</td><td data-l="After" class="closed">Pass</td></tr><tr><td class="num">PRIVACY-2</td><td>The app prevents identification of the user.<br><span class="dim">No analytics or advertising package ships. Confirming it needs a traffic capture on a device.</span></td><td data-l="Before" class="dim">Not tested</td><td data-l="After" class="dim">Not tested</td></tr><tr><td class="num">PRIVACY-3</td><td>The app is transparent about data collection and usage.<br><span class="dim">The app has no privacy notice or consent screen.</span></td><td data-l="Before" class="dim">Missing</td><td data-l="After" class="dim">Missing</td></tr><tr><td class="num">PRIVACY-4</td><td>The app offers user control over their data.<br><span class="dim">The app has no account deletion or data export.</span></td><td data-l="Before" class="dim">Missing</td><td data-l="After" class="dim">Missing</td></tr></tbody></table>
+
+<div class="keep"><h2>Not tested, and what it would take</h2>
+<ul>
+<li>The installed Android app (tampering, debugging, traffic on the device): a signed build and an emulator or phone.</li>
+<li>iOS: a Mac with Xcode. The app is set up for iOS, but only Android was built.</li>
+<li>Native libraries: a scan that reads Gradle packages. Only <span class="mono">npm audit</span> ran, and its 3 moderate warnings are in a build tool that does not ship.</li>
+<li>Load, and Supabase's own code. Both were left out on purpose.</li>
+</ul></div>
+
+<div class="keep"><h2>Run it again</h2>
+<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on 2027-01-01.</p></div></body></html>

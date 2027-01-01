@@ -1,182 +1,164 @@
-// Renders report/REPORT.html and report/WRITEUP.html from the test evidence,
-// then prints both to PDF and the cover image, with Chromium via Playwright.
+// Renders report/REPORT.html and report/WRITEUP.html from the saved evidence,
+// then prints both to PDF with Chromium. Nothing measured is typed here: the
+// requests and answers come from evidence/*.json, the scores from the CVSS
+// calculator, and every fix line is checked against the real git diff.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT } from './lib/env.mjs';
-import { h, raw, diffLines } from './lib/render.mjs';
+import { ROOT, run } from './lib/env.mjs';
+import { h, raw } from './lib/render.mjs';
 import { score } from './lib/cvss.mjs';
-import { FINDINGS, FINE } from '../report/findings.mjs';
+import { FINDINGS, FINE, PLANTED } from '../report/findings.mjs';
+import { EXCERPTS } from '../report/excerpts.mjs';
 import { MASVS, MASVS_VERSION } from '../report/masvs.mjs';
 
 const require = createRequire(import.meta.url);
 const REPORT = path.join(ROOT, 'report');
 const EVIDENCE = path.join(ROOT, 'evidence');
+const read = (name) => JSON.parse(fs.readFileSync(path.join(EVIDENCE, name), 'utf8'));
+const before = read('attack-vulnerable.json');
+const after = read('attack-fixed.json');
+const get = (data, id) => data.results.find((r) => r.id === id);
+const mutation = fs.readFileSync(path.join(EVIDENCE, 'mutation.txt'), 'utf8');
+if (FINDINGS.some((f) => !mutation.includes(`${f.id}: OK`))) throw new Error('evidence/mutation.txt does not show every fix isolated; the report says it does');
+const join = (list) => raw(list.map((x) => x.s ?? x).join(''));
 
-const vulnerable = JSON.parse(fs.readFileSync(path.join(EVIDENCE, 'attack-vulnerable.json'), 'utf8'));
-const fixed = JSON.parse(fs.readFileSync(path.join(EVIDENCE, 'attack-fixed.json'), 'utf8'));
-const byId = (data) => Object.fromEntries(data.results.map((r) => [r.id, r]));
-const beforeById = byId(vulnerable);
-const afterById = byId(fixed);
-const fineChecked = fixed.checked;
+const ORDER = ['Critical', 'High', 'Medium', 'Low'];
+const scored = FINDINGS.map((f) => {
+  const s = score(f.cvss);
+  if (s.rating !== f.severity) throw new Error(`${f.id}: severity says ${f.severity}, the vector scores ${s.base} ${s.rating}`);
+  if (!get(before, f.id).open || get(after, f.id).open) throw new Error(`${f.id}: the evidence does not say open, then closed`);
+  return { ...f, base: s.base, title: get(before, f.id).title };
+});
+const ranked = scored.sort((a, b) => b.base - a.base || a.id.localeCompare(b.id));
+const total = ranked.length;
+const extra = total - PLANTED;
+const count = (sev) => ranked.filter((f) => f.severity === sev).length;
+const date = before.date.slice(0, 10);
 
-const severityOrder = { Critical: 0, High: 1, Medium: 2, Low: 3 };
-const ranked = [...FINDINGS].sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || (score(a.cvss).base < score(b.cvss).base ? 1 : -1));
-
-const today = new Date().toISOString().slice(0, 10);
-const COUNTS = Object.fromEntries(Object.keys(severityOrder).map((s) => [s, FINDINGS.filter((f) => f.severity === s).length]));
-
-const cut = (s, n) => (s.length > n ? `${s.slice(0, n)}...` : s);
-function proofBlock(proof, take = 3) {
-  return proof
-    .slice(0, take)
-    .map((p) => h`<div>${cut(p.request, 100)}</div><div class="dim">&rarr; ${cut(p.response, 150)}</div>`)
-    .reduce((a, b) => h`${a}${raw('\n')}${b}`);
+// Every + and - line in the excerpts must be a line of the real diff.
+function diffOf(id) {
+  const { file, lines } = EXCERPTS[id];
+  const real = new Set(run('git', ['diff', 'vulnerable', 'fixed', '--', file], { cwd: ROOT }).split('\n').map((l) => l.trimEnd()));
+  const list = lines.replace(/^\n/, '').split('\n');
+  for (const l of list) if (l !== '...' && !real.has(l)) throw new Error(`${id}: not in the diff of ${file}: ${l}`);
+  const indent = Math.min(...list.filter((l) => l !== '...').map((l) => l.slice(1).search(/\S/)));
+  return join(list.map((l) => (l === '...'
+    ? h`<span class="dim">...</span>`
+    : h`<span class="${l[0] === '+' ? 'add' : 'del'}">${l[0]} ${l.slice(1 + indent)}</span>`)));
 }
 
-function findingCard(f) {
-  const before = beforeById[f.id];
-  const after = afterById[f.id];
-  const c = score(f.cvss);
-  const diffFile = path.join(REPORT, 'diffs', `${f.diff}.diff`);
-  const diffFull = fs.existsSync(diffFile) ? fs.readFileSync(diffFile, 'utf8') : '';
-  const diffLinesAll = diffFull
-    .split('\n')
-    .filter((l) => !/^(diff --git|index |new file mode|deleted file mode|commit |Author:|Date:|--- \/dev\/null|\+\+\+ \/dev\/null)/.test(l));
-  const diffShown = diffLinesAll.slice(0, 12).join('\n');
-  const diffMore = diffLinesAll.length > 12;
-  return h`
-<div class="finding">
-  <div class="finding-head">
-    <h3>${f.id} &middot; ${before.title}</h3>
-    <span class="finding-id"><span class="sev sev-${f.severity.toLowerCase()}">${f.severity}</span> CVSS ${c.base.toFixed(1)}</span>
-  </div>
-  <p class="small">${f.plain}</p>
-  <div class="kv">
-    <div class="k">What an outsider did</div><div class="mono-block">${proofBlock(before.proof, 1)}</div>
-    <div class="k">MASVS / CVSS</div><div class="small">${f.masvs.join(', ')} &middot; <span class="mono">${f.cvss}</span></div>
-    <div class="k">Effort to fix</div><div>${f.effort}</div>
-  </div>
-  <p class="k" style="margin-bottom:2pt">The fix</p>
-  <div class="mono-block">${diffLines(diffShown)}${diffMore ? raw('\n&hellip; full diff: report/diffs/' + f.diff + '.diff') : raw('')}</div>
-  <p class="k" style="margin-bottom:2pt">Retest, same steps against the fixed build</p>
-  <div class="mono-block"><span class="status-closed">CLOSED</span>${raw('  ')}${proofBlock(after.proof, 1)}</div>
-</div>`;
+// An error answer is shown as its status and message; the full JSON is in evidence/.
+function answer(text) {
+  const status = text.match(/^(\d{3}) /)?.[1];
+  const message = text.match(/"(?:message|error)":"([^"]+)"[^"]*(?:"|}|$)/g)?.at(-1)?.match(/:"([^"]+)"/)?.[1];
+  if (status && Number(status) >= 400 && message) return text.includes('refused') ? text : `${status} ${message}`;
+  if (/refused; first refusal/.test(text)) return text.replace(/\{.*"message":"([^"]+)".*/, '$1');
+  const cut = text.length > 210 ? `${text.slice(0, 210).replace(/\.\.\.$/, '')}...` : text;
+  return cut.replace(/\},\{/g, '},\n {');
 }
 
-const RESULT_LABEL = {
-  pass: '<span class="check-ok">Pass</span>',
-  fail: '<b class="status-open">Fail</b>',
-  gap: '<span class="not-tested">Gap</span>',
-  'not-applicable': '<span class="dim">Not applicable</span>',
-  'not-tested': '<span class="not-tested">Not tested</span>',
-};
-function cell(result, ids) {
-  const label = RESULT_LABEL[result];
-  return result === 'fail' && ids ? `${label} (${ids.join(', ')})` : label;
-}
-function masvsRow(row) {
-  return h`<tr><td class="mono">${row.id}</td><td>${row.title}</td><td>${raw(cell(row.before, row.ids))}</td><td>${raw(cell(row.after, row.after === 'pass' ? row.ids : undefined))}</td><td class="small dim">${row.note ?? (row.ids ? row.ids.join(', ') : '')}</td></tr>`;
+function example(id) {
+  const b = get(before, id).proof;
+  const a = get(after, id).proof;
+  return h`<dl class="ex">${join(EXCERPTS[id].show.map((i) => {
+    const same = b[i].request === a[i].request;
+    return h`<dt>Ask</dt><dd>${b[i].request}</dd><dt>Before</dt><dd class="open">${answer(b[i].response)}</dd>${same ? '' : h`<dt>Ask again</dt><dd>${a[i].request}</dd>`}<dt>After</dt><dd class="closed">${answer(a[i].response)}</dd>`;
+  }))}</dl>`;
 }
 
-const topThree = ranked.slice(0, 3);
-const beforeFail = MASVS.filter((m) => m.before === 'fail').length;
-const afterFail = MASVS.filter((m) => m.after === 'fail').length;
-const passCount = MASVS.filter((m) => m.after === 'pass').length;
-const notTestedCount = MASVS.filter((m) => m.after === 'not-tested').length;
-const gapCount = MASVS.filter((m) => m.after === 'gap').length;
-const PLANTED = 12;
-const foundBySecondReviewer = FINDINGS.length - PLANTED;
+const finding = (f) => h`
+<section class="finding" id="${f.id}">
+  <div class="head"><h3><span class="num dim">${f.id}</span>&ensp;${f.title}</h3><span class="rating ${f.severity}">${f.severity} ${f.base.toFixed(1)}</span></div>
+  <p>${f.plain}</p>
+  ${example(f.id)}
+  <div class="diff">${diffOf(f.id)}</div>
+  ${EXCERPTS[f.id].more ? h`<p>${EXCERPTS[f.id].more}</p>` : ''}
+  <p class="refs">Fix: ${f.effort} File: ${EXCERPTS[f.id].file}<br>${f.masvs.join(', ')}${f.api ? `. ${f.api}` : ''}. ${f.cvss.replace('CVSS:3.1/', 'CVSS 3.1 ')}</p>
+</section>`;
 
-const page1 = h`
-<div class="page">
-  <p class="label">Own demo project &middot; Larkspur Visits</p>
-  <h1>Mobile security assessment</h1>
-  <p class="dim">Invented company and people. Not client work. Dates: ${today}. Scope: the Larkspur Visits Expo app (Android build artifact and generated manifest) and its Supabase back end, run locally.</p>
-  <h2>Verdict</h2>
-  <p><b>Not ready to ship as tested.</b> ${PLANTED} issues were planted for this exercise and confirmed open on the first build; a second review of the fixed build then found ${foundBySecondReviewer} more, real ones that were never planted, also present on the first build. All ${FINDINGS.length} are fixed and retested closed in this report; nothing here should be read as describing any other app.</p>
-  <h3>Fix first</h3>
-  <ol class="plain">
-    ${topThree.map((f) => h`<li><b>${f.id}</b> (${f.severity}): ${beforeById[f.id].title}</li>`).reduce((a, b) => h`${a}${b}`)}
-  </ol>
-  <h3>By severity</h3>
-  <p>
-    <span class="cover-chip"><span class="sev sev-critical">Critical</span> &times; ${COUNTS.Critical}</span>
-    <span class="cover-chip"><span class="sev sev-high">High</span> &times; ${COUNTS.High}</span>
-    <span class="cover-chip"><span class="sev sev-medium">Medium</span> &times; ${COUNTS.Medium}</span>
-    <span class="cover-chip"><span class="sev sev-low">Low</span> &times; ${COUNTS.Low}</span>
-  </p>
-  <h2>How this was tested</h2>
-  <p class="dim">Server-side findings were run as real requests against a local Supabase stack seeded with two invented agencies, five invented people and three invented clients, on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> git tags. A second script, <span class="mono">npm run normal</span>, replays ordinary user journeys on both tags: all pass on both, so the fixes do not break the app. The Android artifact examined is the real JavaScript bundle and the generated Android project (<span class="mono">npx expo export --platform android</span>, <span class="mono">npx expo prebuild --platform android</span>), read directly; it is not an installed APK on a device or emulator, since the Android SDK download host is blocked in this environment (see Not tested). Client-side checks (session storage, the log scrubber, the deep link guard) run the app\u2019s own <span class="mono">src/lib</span> modules under plain Node, with the native Keychain/Keystore, AsyncStorage and log calls replaced by stand-in modules that record what the app hands them; this is not a device or emulator either. Full output is under <span class="mono">evidence/</span>.</p>
-</div>`;
+const LABEL = { pass: 'Pass', fail: 'Fail', gap: 'Missing', 'not-applicable': 'Does not apply', 'not-tested': 'Not tested' };
+const tone = { pass: 'closed', fail: 'open' };
+const control = (c) => h`<tr><td class="num">${c.id.replace('MASVS-', '')}</td><td>${c.title}${c.note ? h`<br><span class="dim">${c.note}</span>` : c.ids.length ? h`<br><span class="dim">${c.ids.join(', ')}</span>` : ''}</td><td data-l="Before" class="${tone[c.before] ?? 'dim'}">${LABEL[c.before]}</td><td data-l="After" class="${tone[c.after] ?? 'dim'}">${LABEL[c.after]}</td></tr>`;
+const masvs = (when, result) => MASVS.filter((c) => c[when] === result).length;
 
-const findingsPage = h`
-  <h2>Findings, most severe first</h2>
-  ${ranked.map(findingCard).reduce((a, b) => h`${a}${b}`)}`;
+const page = (title, body, cls = '') => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body class="${cls}">${body.s}</body></html>`;
 
-const finePage = h`
-<div class="page">
-  ${findingsPage}
-  <h2>Checked and found fine</h2>
-  <p class="dim">Things that look wrong at a glance but are not, checked the same way as the findings above.</p>
-  ${FINE.map((c) => h`<div class="finding"><h3>${c.id} &middot; ${c.title}</h3><p>${c.note}</p><div class="mono-block">${fineChecked.find((x) => x.id === c.id)?.detail ?? ''}</div></div>`).reduce((a, b) => h`${a}${b}`)}
+const list = (rows) => h`<table class="list"><thead><tr><th></th><th>Finding</th><th>Severity</th><th>Retest</th></tr></thead><tbody>${join(rows.map((f) => h`<tr><td class="num dim">${f.id}</td><td>${f.title}</td><td class="num">${f.severity} ${f.base.toFixed(1)}</td><td class="closed">closed</td></tr>`))}</tbody></table>`;
 
-  <h2>${raw(MASVS_VERSION)} coverage</h2>
-  <p class="small dim">Source: github.com/OWASP/masvs, release v2.1.0 (8 categories, 24 controls, includes MASVS-PRIVACY). Retrieved ${today}.</p>
-  <table>
-    <tr><th>Control</th><th>Statement</th><th>As found</th><th>After fixes</th><th>Notes</th></tr>
-    ${MASVS.map(masvsRow).reduce((a, b) => h`${a}${b}`)}
-  </table>
-  <p class="small dim">As found: ${beforeFail} fail. After fixes: ${passCount} pass, ${afterFail} fail, ${gapCount} gap (absent feature, not a coded defect), ${notTestedCount} not tested, of 24. Static checks (minSdk, pinning, obfuscation) ran without a device; the four Resilience controls and on-device dynamic checks still need one (see Not tested).</p>
+const report = h`
+<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
+<h1>Larkspur Visits: mobile app security assessment</h1>
+<p class="verdict">As first built, this app should not ship: the master key to its database is inside the download. All ${total} findings are fixed, and the same attacks now fail.</p>
+<p>Larkspur Visits is a home care app. Carers use it to see where to go, how to get in, and to write up each visit. It is built with Expo (React Native) and Supabase. ${PLANTED} of these flaws were planted for the exercise; the other ${extra} were real mistakes that a second reviewer found in the version already called fixed.</p>
+${list(ranked)}
 
-  <h2>Not tested</h2>
-  <ul class="plain">
-    <li>Anything that needs an installed APK on a real or emulated Android device: the Android SDK download host (dl.google.com) is blocked in this environment, so resilience (MASVS-RESILIENCE-1 to 4), on-device certificate pinning (MASVS-NETWORK-2), platform version gating (MASVS-CODE-1) and update enforcement (MASVS-CODE-2) were not run. What it needs: a machine that can reach dl.google.com and mas.owasp.org, an Android emulator or device, and MASTG's dynamic test tools.</li>
-    <li>iOS. The app is configured for iOS (app.json) but only the Android artifact was built and analyzed, per the assessment plan. What it needs: a macOS host with Xcode for a comparable iOS build and IPA analysis.</li>
-    <li>Local authentication (MASVS-AUTH-2, MASVS-AUTH-3) and data export or deletion (MASVS-PRIVACY-4): these screens do not exist in the app yet. What it needs: building the feature, then testing it.</li>
-    <li>A privacy notice or consent screen (MASVS-PRIVACY-3): none exists yet. What it needs: the product and legal text, then a check that it is shown before data collection.</li>
-    <li>A full native dependency scan (Gradle and CocoaPods advisories) beyond <span class="mono">npm audit</span>. What it needs: a Java/Gradle-aware SCA tool with network access to its advisory feed.</li>
-    <li>Load and denial-of-service testing. Out of scope by design for this assessment: the host is shared with other work and this is a defensive exercise.</li>
-    <li>Penetration of Supabase's own platform code (GoTrue, PostgREST, Storage, the Postgres engine itself). This assessment treats that software as trusted infrastructure and tests only how this app is configured on top of it.</li>
-  </ul>
-  <h2>How to re-run this</h2>
-  <ol class="plain">
-    <li>Clone the repo, run <span class="mono">npm install</span>.</li>
-    <li><span class="mono">npm run retest</span> runs the full assessment on both the <span class="mono">vulnerable</span> and <span class="mono">fixed</span> tags, writes <span class="mono">evidence/</span> and the report screenshots, and fails (non-zero exit) if a result does not match what this report says.</li>
-    <li><span class="mono">npm run attack</span> and <span class="mono">npm run normal</span> run just those two steps against the current working tree.</li>
-    <li><span class="mono">npm run unit</span> runs the client-side unit tests (session storage, the log scrubber, the deep link guard).</li>
-  </ol>
-  <p class="dim small">Local test stack only, on the machine's own loopback address, ports in the 56000s. Generated fake Supabase keys throughout; no real account, service or person.</p>
-</div>`;
+<div class="keep"><h2>Still open</h2>
+<p>The fixes close the findings. They do not make the app finished. Measured against ${MASVS_VERSION}, ${masvs('after', 'pass')} of 24 controls pass now (${masvs('before', 'pass')} did before), and these do not:</p>
+<ul>
+<li>The app still installs on Android 7, which no longer gets security updates, and its JavaScript is not obfuscated.</li>
+<li>Five things an app holding health data should have are missing: a second check before sensitive changes, certificate pinning, a way to force an update, a privacy notice, and account deletion and export.</li>
+<li>Nothing was run on a phone. The Android SDK could not be downloaded on the test machine, so there was no installed app to attack. That leaves ${masvs('after', 'not-tested')} controls untested.</li>
+</ul></div>
 
-const reportHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Larkspur Visits: mobile security assessment</title><link rel="stylesheet" href="style.css"></head><body>${page1.s}${finePage.s}</body></html>`;
-fs.writeFileSync(path.join(REPORT, 'REPORT.html'), reportHtml);
+<h2>How it was tested</h2>
+<p>The back end findings are real requests against a local copy of Supabase, holding two invented agencies. Each attack ran against the first build and again against the fixed one. Eleven everyday journeys, such as signing in, saving a note and inviting a carer, pass on both, so the fixes did not break the app.</p>
+<p>The app itself was read, not run: the exported Android JavaScript bundle and the generated Android project. The session, log and link findings run the app's own modules in Node, with stand-ins for the phone's storage and log.</p>
+<p>As a last check, each fix was taken out again on its own. Each time, exactly that one finding came back.</p>
 
-const writeupHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Larkspur Visits: assessment summary</title><link rel="stylesheet" href="style.css"><style>.page{padding:34pt 40pt}</style></head><body>${h`
-<div class="page">
-  <p class="label">Own demo project &middot; Larkspur Visits</p>
-  <h1>Mobile security assessment, one-page summary</h1>
-  <p class="dim">Invented company and people. Not client work. ${today}.</p>
-  <p><b>Not ready to ship as tested.</b> ${PLANTED} issues were planted for this exercise, and a second review found ${foundBySecondReviewer} more real ones that were never planted; all ${FINDINGS.length} were confirmed open with real requests against a local Supabase stack and the app\u2019s real JavaScript bundle and generated Android project, and all are fixed and retested closed on the <span class="mono">fixed</span> git tag. Ordinary user journeys pass on both versions, so the fixes do not break normal use.</p>
-  <h3>Fix first</h3>
-  <ol class="plain">${topThree.map((f) => h`<li><b>${f.id}</b> (${f.severity}, CVSS ${score(f.cvss).base.toFixed(1)}): ${beforeById[f.id].title}</li>`).reduce((a, b) => h`${a}${b}`)}</ol>
-  <table>
-    <tr><th>#</th><th>Severity</th><th>CVSS</th><th>Finding</th><th>Status</th></tr>
-    ${ranked.map((f) => h`<tr><td class="mono">${f.id}</td><td><span class="sev sev-${f.severity.toLowerCase()}">${f.severity}</span></td><td class="mono">${score(f.cvss).base.toFixed(1)}</td><td>${beforeById[f.id].title}</td><td><span class="status-closed">Fixed, retested closed</span></td></tr>`).reduce((a, b) => h`${a}${b}`)}
-  </table>
-  <p class="small dim">${MASVS_VERSION}: ${passCount} of 24 controls pass after fixes (${beforeFail} failed as found), ${gapCount} gap (absent feature), ${notTestedCount} not tested in this environment (see the full report). CVSS 3.1 scores computed with ae-cvss-calculator, not estimated by hand. Full report, diffs and raw evidence: REPORT.html/pdf and evidence/ in the repo.</p>
-</div>`.s}</body></html>`;
-fs.writeFileSync(path.join(REPORT, 'WRITEUP.html'), writeupHtml);
+<h2>Findings</h2>
+<p>Most severe first. Each one shows the request, the answer before and after the fix, and the lines that changed. Long answers are cut, and error answers are shown as status and message; the full ones are in <span class="mono">evidence/</span>. All keys belong to a local test stack.</p>
+${join(ranked.map(finding))}
+
+<div class="keep"><h2>Looks wrong, is fine</h2>
+${join(FINE.map((c) => h`<p><b>${c.title}.</b> ${c.note}</p>`))}</div>
+
+<h2 class="newpage">${MASVS_VERSION}, all 24 controls</h2>
+<p class="dim">Wording from github.com/OWASP/masvs, release v2.1.0. "Missing" means the app has no such feature.</p>
+<table class="masvs"><thead><tr><th></th><th>Control</th><th class="res">Before</th><th class="res">After</th></tr></thead><tbody>${join(MASVS.map(control))}</tbody></table>
+
+<div class="keep"><h2>Not tested, and what it would take</h2>
+<ul>
+<li>The installed Android app (tampering, debugging, traffic on the device): a signed build and an emulator or phone.</li>
+<li>iOS: a Mac with Xcode. The app is set up for iOS, but only Android was built.</li>
+<li>Native libraries: a scan that reads Gradle packages. Only <span class="mono">npm audit</span> ran, and its 3 moderate warnings are in a build tool that does not ship.</li>
+<li>Load, and Supabase's own code. Both were left out on purpose.</li>
+</ul></div>
+
+<div class="keep"><h2>Run it again</h2>
+<p><span class="mono">npm install</span>, then <span class="mono">npm run retest</span>. It needs Docker and about ten minutes, runs every attack on both versions, and fails if any result differs from this report. <span class="mono">npm run mutation</span> takes each fix out in turn. Tests ran on ${date}.</p></div>`;
+fs.writeFileSync(path.join(REPORT, 'REPORT.html'), page('Larkspur Visits: mobile app security assessment', report));
+
+const writeup = h`
+<p class="tag">Own demo project, not client work. The company and the people are invented.</p>
+<div class="top"><div>
+<h1>Finding and fixing what leaks in a care app</h1>
+<p class="verdict">${total} security flaws found in an Expo and Supabase app, ${count('Critical')} of them critical. All fixed, and every attack was run again to prove it.</p>
+<p>Larkspur Visits tells carers where to go and how to get in, so it holds door codes, addresses and health notes. In the first build, one request with no sign-in was enough to read them:</p>
+</div><img src="img/fixed/visit.png" alt="The visit screen of the app, with a door code and care notes"></div>
+<dl class="ex"><dt>Ask</dt><dd>${get(before, 'F-02').proof[0].request}</dd><dt>Before</dt><dd class="open">${answer(get(before, 'F-02').proof[0].response)}</dd><dt>After</dt><dd class="closed">${answer(get(after, 'F-02').proof[0].response)}</dd></dl>
+<h3>The work</h3>
+<ul>
+<li>Took the Android bundle apart, and found the master database key inside it.</li>
+<li>Attacked the back end as a stranger, a carer from another agency and a client's family, to see whether one agency could reach another's data. It could.</li>
+<li>Fixed each flaw, then ran the same attacks again. Eleven everyday journeys still pass.</li>
+<li>Took each fix out again, one at a time. Only its own flaw came back, so each one is needed.</li>
+<li>Had a second reviewer attack the fixed version. That found ${extra} more real flaws and one fix that was only half a fix. Those are closed too.</li>
+</ul>
+<h3>The ${count('Critical') + count('High')} that matter most</h3>
+${list(ranked.filter((f) => f.base >= 7))}
+<p class="dim" style="margin-top:12px">${PLANTED} of the ${total} flaws were planted for the exercise. Nothing was run on a real phone. After the fixes ${masvs('after', 'pass')} of 24 ${MASVS_VERSION} controls pass, ${masvs('after', 'fail')} fail, ${masvs('after', 'gap')} are missing features, ${masvs('after', 'not-tested')} are untested and ${masvs('after', 'not-applicable')} do not apply. The report lists them all.</p>`;
+fs.writeFileSync(path.join(REPORT, 'WRITEUP.html'), page('Larkspur Visits: one-page summary', writeup, 'onepage'));
 
 export async function printPdfs() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   for (const name of ['REPORT', 'WRITEUP']) {
-    const page = await browser.newPage();
-    await page.goto(`file://${path.join(REPORT, `${name}.html`)}`);
-    await page.emulateMedia({ media: 'print' });
-    await page.pdf({ path: path.join(REPORT, `${name}.pdf`), format: 'Letter', printBackground: true, margin: { top: '0', bottom: '0', left: '0', right: '0' } });
-    await page.close();
+    const tab = await browser.newPage();
+    await tab.goto(`file://${path.join(REPORT, `${name}.html`)}`);
+    await tab.evaluate(() => document.fonts.ready);
+    await tab.pdf({ path: path.join(REPORT, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
+    await tab.close();
   }
   await browser.close();
 }

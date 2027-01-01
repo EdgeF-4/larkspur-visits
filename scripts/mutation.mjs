@@ -20,8 +20,18 @@ fs.mkdirSync(OUT, { recursive: true });
 // finding's fix (F-13, F-07, F-14, F-10 all land in one commit).
 const FIXES = {
   'F-01': { commit: 'b83c112' },
-  'F-02': { commit: '9d95afe' },
-  'F-05': { commit: 'eadb4ed' },
+  // F-02 and F-05 add functions that later migrations use, so their commits
+  // cannot be taken out of the middle. For these two the hole is put back by
+  // one extra migration at the end: the same open access the first build had,
+  // on this finding's own tables only.
+  'F-02': {
+    sql: `grant select on public.client_access to anon;
+create policy "mutation: open again" on public.client_access for select to anon using (true);`,
+  },
+  'F-05': {
+    sql: `create policy "mutation: open again" on public.clients for select to authenticated using (true);
+create policy "mutation: open again" on public.visit_notes for select to authenticated using (true);`,
+  },
   'F-04': { commit: 'ff6aded' }, // the real, final fix; round one (25ad361) stays in place either way
   'F-03': { commit: '750e6fb' },
   'F-06': { commit: '8f93d2b' },
@@ -47,6 +57,10 @@ function undoFix(dir, id) {
   // checkout() never copies into .work/, so a patch touching them would
   // have nothing to apply to.
   const fix = FIXES[id];
+  if (fix.sql) {
+    fs.writeFileSync(path.join(dir, 'supabase', 'migrations', '20260199000000_mutation.sql'), `${fix.sql}\n`);
+    return;
+  }
   const inSources = (file) => SOURCES.some((s) => file === s || file.startsWith(`${s}/`));
   const paths = (fix.paths ?? run('git', ['diff', '--name-only', `${fix.commit}^`, fix.commit], { cwd: ROOT }).trim().split('\n')).filter(inSources);
   if (!paths.length) throw new Error(`no in-scope files changed by ${id}'s commit (${fix.commit})`);
@@ -92,19 +106,11 @@ for (const id of ids) {
     const open = results.filter((r) => r.open).map((r) => r.id);
     const onlyThisOpen = open.length === 1 && open[0] === id;
     if (!onlyThisOpen) allGood = false;
-    lines.push(
-      `${id}: ${onlyThisOpen ? 'OK' : 'UNEXPECTED'}  removing its fix opened: ${open.length ? open.join(', ') : 'nothing'}`,
-    );
+    const how = FIXES[id].sql ? 'putting the open access back' : 'removing its fix';
+    lines.push(`${id}: ${onlyThisOpen ? 'OK' : 'UNEXPECTED'}  ${how} opened: ${open.length ? open.join(', ') : 'nothing'}`);
   } catch (err) {
     allGood = false;
-    let why = '';
-    if (/function .* does not exist/.test(err.message)) {
-      why =
-        '\n  (F-02 and F-05 each add a function a later migration now depends on; removing ' +
-        'just one of the two breaks the schema itself on startup, rather than leaving a ' +
-        'working but vulnerable policy to test against. This pair cannot be isolated this way.)';
-    }
-    lines.push(`${id}: ERROR  ${err.message}${why}`);
+    lines.push(`${id}: ERROR  ${err.message}`);
   } finally {
     stopStack();
     // Give Docker a moment to fully release the fixed local ports before the

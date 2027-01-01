@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T08:03:26.858Z",
+  "date": "2027-01-01T08:15:33.254Z",
   "version": "fixed (ff6aded)",
   "results": [
     {
@@ -89,11 +89,11 @@
           "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T10:00:00+00:00\",\"client\":\"Ms. Varga\",\"address\":\"27 Tanner Street\",\"notes\":[]}]}"
         },
         {
-          "request": "POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)",
-          "response": "joined=true -> 200 {\"rows\":[]}"
+          "request": "POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)",
+          "response": "200 {\"rows\":[]}"
         },
         {
-          "request": "POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)",
+          "request": "POST /functions/v1/visit-export  (the same carer after being removed from the agency)",
           "response": "200 {\"rows\":[]}"
         },
         {
@@ -131,8 +131,8 @@
           "response": "code length 12, 32 symbols (60 bits), follows Math.random: no"
         },
         {
-          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account",
-          "response": "0 answered, 300 refused; first refusal: 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"sign in first\"}"
+          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes  (one new, confirmed account)",
+          "response": "5 answered, 295 refused; first refusal: 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"too many attempts, try again later\"}"
         }
       ]
     },
@@ -238,7 +238,11 @@
       "open": false,
       "proof": [
         {
-          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01...\",\"photo_path\":\"<another visit's file>\"}",
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
+          "response": "201 [{\"id\":\"cbb002eb-6b33-4e75-927f-0b5bec4649c0\",\"created_at\":\"2027-01-01T08:15:33.128257+00:00\",\"photo_path\":null}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
           "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"a note's photo must belong to its own visit\"}"
         }
       ]
@@ -250,7 +254,11 @@
       "proof": [
         {
           "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
-          "response": "422 session issued: false"
+          "response": "422 account created: false; {\"code\":422,\"error_code\":\"weak_password\",\"msg\":\"Password should be at least 10 characters. Password should contain at le..."
+        },
+        {
+          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
+          "response": "200 session issued: false"
         }
       ]
     }
@@ -282,8 +290,8 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 329,
-    "answered": 0,
+    "guessesPerSecond": 314,
+    "answered": 5,
     "tries": 300,
     "codeBits": 60
   }

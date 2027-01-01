@@ -1,0 +1,29 @@
+commit f5eb89b686996cc00bb77f6a4abb1695ac7e5011
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 06:22:26 2027 +0000
+
+    Fix F-13, F-07, F-14: scope the staff roster by role, time-box a carer's door-code access, and stop a note from carrying a false date or a foreign photo
+
+diff --git a/supabase/migrations/20260103000002_fix_f07_door_code_window.sql b/supabase/migrations/20260103000002_fix_f07_door_code_window.sql
+new file mode 100644
+index 0000000..f8d4cf5
+--- /dev/null
++++ b/supabase/migrations/20260103000002_fix_f07_door_code_window.sql
+@@ -0,0 +1,17 @@
++-- F-07: a carer kept door-code access to a client forever, through any visit
++-- ever assigned to them, including one long finished. Scope a carer's access
++-- to a client's door code and emergency contact to a visit that is still
++-- upcoming, or was completed in the last 14 days, not the whole history.
++create or replace function public.can_see_client(p_client uuid) returns boolean
++language sql stable security definer set search_path = '' as $$
++  select exists (
++    select 1 from public.clients c
++    where c.id = p_client and (
++      c.user_id = auth.uid()
++      or (c.agency_id = public.my_agency() and public.my_role() = 'manager')
++      or (c.agency_id = public.my_agency() and public.my_role() = 'carer' and exists (
++            select 1 from public.visits v
++            where v.client_id = c.id and v.carer_id = auth.uid()
++              and v.starts_at > now() - interval '14 days'))
++    ))
++$$;

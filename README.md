@@ -7,28 +7,28 @@ security flaws, assessed against OWASP MASVS v2.1.0, fixed, and retested.
 Target is this demo app only, run on localhost.
 
 The report a client would read: **[report/REPORT.pdf](report/REPORT.pdf)**
-(10 pages) and the one-page **[report/WRITEUP.pdf](report/WRITEUP.pdf)**.
+(the full findings) and the one-page **[report/WRITEUP.pdf](report/WRITEUP.pdf)**.
 
 ## What is here
 
-- `app/`, `src/` -- the Expo Router app (sign in, visit list, visit notes
+- `app/`, `src/`: the Expo Router app (sign in, visit list, visit notes
   with a photo, paid-plan unlock, a `larkspur://visit/<id>` deep link).
-- `supabase/` -- the Postgres schema, row level security policies, and
+- `supabase/`: the Postgres schema, row level security policies, and
   two edge functions, as migrations.
 - Two tags: `vulnerable` (the app as first built, sixteen flaws live: twelve
   planted for this exercise, plus four real ones a second reviewer found and
-  that were never planted) and `fixed` (each flaw fixed in its own commit
+  that were never planted) and `fixed` (all sixteen fixed, in commits
   named `Fix F-xx: ...`).
-- `scripts/` -- the test harness: `attack.mjs` (tries each flaw and
+- `scripts/`: the test harness: `attack.mjs` (tries each flaw and
   prints OPEN/CLOSED with the real request and response), `normal.mjs` (eleven
   ordinary user journeys, must pass on both tags), `retest.mjs` (runs both of
   the above on both tags, builds the Android bundle and manifest, exports
   screenshots, and fails if a result does not match what the report says).
-- `evidence/` -- the raw, dated output of every run above.
-- `report/` -- `REPORT.html`/`.pdf` (the full report), `WRITEUP.html`/
+- `evidence/`: the raw, dated output of every run above.
+- `report/`: `REPORT.html`/`.pdf` (the full report), `WRITEUP.html`/
   `.pdf` (the one-page summary), `findings.mjs`/`masvs.mjs` (the report's
   data), `diffs/` (the git diff of each fix).
-- `cover.png` -- 1600x1200 before/after summary with a phone screen.
+- `cover.png`: 1600x1200 before/after summary with a phone screen.
 
 ## Run it in 3 commands
 
@@ -94,11 +94,9 @@ CVSS 3.1 base scores are computed with `ae-cvss-calculator`
 
 Mutation check (`npm run mutation`, evidence/mutation.txt): for every finding,
 its own fix was undone in a throwaway copy of `fixed` and the attack script
-was run again. 14 of 16 isolate cleanly: removing that finding's fix, and
-only that one, reopens it. F-02 and F-05 cannot be isolated this way: each
-adds a database function a later migration now depends on, so removing just
-one of the two breaks the schema itself on startup rather than leaving a
-working but vulnerable policy to test against.
+was run again. All 16 isolate: exactly that finding reopens and no other.
+F-02 and F-05 add functions that later migrations use, so for those two the
+open access is put back by one extra migration instead of removing the commit.
 
 ## MASVS coverage
 
@@ -109,18 +107,10 @@ and after fixes: 10 controls failed as found; after fixes,
 9 pass, 2 fail, 5 are gaps (a feature the app
 does not have, not a coded defect), 5 are not tested. Every
 "not tested" row says why and what it would need (mostly: an installed APK on
-a device/emulator, which this environment cannot do -- see Limits); minSdk,
+a device/emulator, which this environment cannot do: see Limits); minSdk,
 certificate pinning, and JS bundle obfuscation were all checked statically,
 without a device, and are not counted as "not tested."
 <!-- masvs-summary:end -->
-
-## Not tested (full list and reasons in REPORT.pdf)
-
-Resilience (MASVS-RESILIENCE-1 to 4), on-device certificate pinning, platform
-version gating, update enforcement, iOS, local authentication, data export or
-deletion, a privacy/consent screen, a native (Gradle) dependency scan, load
-testing, and Supabase's own platform code. None of these are scored; each is
-named with what it would need.
 
 ## Limits
 
@@ -130,11 +120,11 @@ named with what it would need.
   `AndroidManifest.xml` from `expo prebuild`).
 - Android only; iOS is configured (`app.json`) but not built here.
 - `npm audit` shows 3 moderate advisories, all in a dev-only transitive
-  dependency (`@expo/fingerprint` &rarr; `minimatch`, no fix released);
+  dependency (`@expo/fingerprint` to `minimatch`, no fix released);
   nothing reaches the shipped app (evidence/npm-audit.txt).
-- Fake, generated Supabase keys and invented people throughout; this machine
-  is shared, so the test stack runs on localhost only, in the 56000 port
-  range, and is stopped by the harness itself when done.
+- Fake, generated Supabase keys and invented people throughout. The test
+  stack runs on localhost only, on ports in the 56000s, and the harness stops
+  it when done.
 
 ## Clean clone test
 

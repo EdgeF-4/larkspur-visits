@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './lib/env.mjs';
 import { score } from './lib/cvss.mjs';
-import { FINDINGS, FINE } from '../report/findings.mjs';
+import { FINDINGS, FINE, PLANTED } from '../report/findings.mjs';
 import { MASVS } from '../report/masvs.mjs';
 
 const README = path.join(ROOT, 'README.md');
@@ -17,7 +17,7 @@ const ranked = [...FINDINGS].sort(
 const fixed = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence', 'attack-fixed.json'), 'utf8'));
 const titleById = Object.fromEntries(fixed.results.map((r) => [r.id, r.title]));
 
-const PLANTED = 12;
+
 const foundBySecondReviewer = FINDINGS.length - PLANTED;
 
 const rows = ranked
@@ -38,7 +38,7 @@ evidence/retest-summary.txt; the F-04 row there also explains a first fix that
 was incomplete, caught by a second reviewer, and closed by a second fix). Normal
 user journeys pass on both tags (evidence/normal-vulnerable.txt,
 evidence/normal-fixed.txt). Also checked, same method, and found fine: ${fineList}
--- see REPORT.pdf, "Checked and found fine."`;
+(see REPORT.pdf, "Looks wrong, is fine").`;
 
 const beforeFail = MASVS.filter((m) => m.before === 'fail').length;
 const afterPass = MASVS.filter((m) => m.after === 'pass').length;
@@ -52,7 +52,7 @@ and after fixes: ${beforeFail} controls failed as found; after fixes,
 ${afterPass} pass, ${afterFail} fail, ${afterGap} are gaps (a feature the app
 does not have, not a coded defect), ${afterNotTested} are not tested. Every
 "not tested" row says why and what it would need (mostly: an installed APK on
-a device/emulator, which this environment cannot do -- see Limits); minSdk,
+a device/emulator, which this environment cannot do, see Limits); minSdk,
 certificate pinning, and JS bundle obfuscation were all checked statically,
 without a device, and are not counted as "not tested."`;
 

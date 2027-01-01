@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { ROOT } from '../scripts/lib/env.mjs';
-import { FINDINGS } from './findings.mjs';
+import { FINDINGS, PLANTED } from './findings.mjs';
 
 const require = createRequire(import.meta.url);
 const REPORT = path.join(ROOT, 'report');
@@ -16,9 +16,11 @@ const phone = fs.readFileSync(path.join(REPORT, 'img', 'fixed', 'visit.png')).to
 // Playwright's page.setContent(), so plain file:// font URLs rendered as a
 // system-font fallback instead of the real ones (found by a second reviewer).
 const font = (file) => fs.readFileSync(path.join(REPORT, 'fonts', file)).toString('base64');
-const PLANTED = 12;
 const foundBySecondReviewer = FINDINGS.length - PLANTED;
 
+const proof = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence', `attack-${name}.json`), 'utf8')).results.find((r) => r.id === 'F-02').proof[0].response;
+const leak = proof('vulnerable').match(/"door_code":"[^"]+"/g).slice(0, 3).join(', ');
+const refused = `${proof('fixed').slice(0, 3)} ${proof('fixed').match(/"message":"([^"]+)"/)[1]}`;
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: 'Newsreader'; src: url('data:font/woff2;base64,${font('newsreader/newsreader-latin-600-normal.woff2')}') format('woff2'); font-weight: 600; }
 @font-face { font-family: 'Newsreader'; src: url('data:font/woff2;base64,${font('newsreader/newsreader-latin-400-italic.woff2')}') format('woff2'); font-style: italic; }
@@ -36,6 +38,8 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid #2A2F3B; font-size: 22px; }
 th { color: #E8A33D; font-family: 'IBM Plex Mono', monospace; font-size: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
 .n { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+.ask { font-family: 'IBM Plex Mono', monospace; font-size: 23px; line-height: 1.6; }
+.ask:first-of-type, table + .ask { margin-top: 44px; }
 .before { color: #FF8C7A; }
 .after { color: #9FD6A8; }
 .right { width: 560px; background: #161A23; display: flex; align-items: center; justify-content: center; padding: 48px; border-left: 1px solid #2A2F3B; }
@@ -51,6 +55,9 @@ th { color: #E8A33D; font-family: 'IBM Plex Mono', monospace; font-size: 16px; t
       ${Object.entries(counts).map(([sev, n]) => `<tr><td>${sev}</td><td class="n before">${n} open</td><td class="n after">${n ? '0 open' : 'none'}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="n before">${total} open</td><td class="n after">0 open</td></tr>
     </table>
+    <div class="ask">GET /client_access &nbsp;not signed in</div>
+    <div class="ask before">${leak}</div>
+    <div class="ask after">${refused}</div>
   </div>
   <div class="right"><img class="phone" src="data:image/png;base64,${phone}"></div>
 </div>

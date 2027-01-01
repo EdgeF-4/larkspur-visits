@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WORK } from './lib/env.mjs';
-import { client, login, redact } from './lib/http.mjs';
+import { client, confirmSignup, login, redact } from './lib/http.mjs';
 import { IDS, PASSWORD, PEOPLE, PHOTO, MONTH } from './lib/seed.mjs';
 import { phone, hush } from './lib/build.mjs';
 import { TITLES } from './lib/titles.mjs';
@@ -29,6 +29,17 @@ export async function attack(ctx, { quiet = false } = {}) {
     results.push({ id, title: TITLES[id], open: Boolean(open), proof });
   }
   const sameAsVulnerable = (res) => `${res.status} ${short(res.data)}`;
+
+  // A real account for an outsider: signs up, clicks the mailed link where the
+  // build asks for it, and signs in. Throws if there is no session at the end,
+  // so a check can never pass only because the caller was not signed in.
+  async function outsider(name) {
+    const email = `${name}${Date.now()}@outside.example`;
+    const joined = await call('POST', '/auth/v1/signup', { body: { email, password: PASSWORD } });
+    if (joined.status !== 200) throw new Error(`signup ${email}: ${joined.status} ${joined.text}`);
+    if (!joined.data.access_token) await confirmSignup(stack.mail, email);
+    return login(call, email, PASSWORD);
+  }
 
   const otherCarer = await login(call, PEOPLE.otherCarer.email, PASSWORD);
   const carer = await login(call, PEOPLE.carer.email, PASSWORD);
@@ -73,9 +84,8 @@ export async function attack(ctx, { quiet = false } = {}) {
 
   await finding('F-05', async (note) => {
     let open = false;
-    const joined = await call('POST', '/auth/v1/signup', { body: { email: `walkin${Date.now()}@outside.example`, password: PASSWORD } });
     const who = [
-      ['a stranger who has just signed up', { token: joined.data.access_token }],
+      ['a stranger who has just signed up', await outsider('walkin')],
       ['a carer of a different agency', otherCarer],
     ];
     for (const [label, session] of who) {
@@ -108,26 +118,22 @@ export async function attack(ctx, { quiet = false } = {}) {
       // Getting your own rows back is correct. The finding is getting someone else's.
       if (leaked(res)) open = true;
     }
-    // B1 (second review): a carer's own token is fine, but does the query
-    // behind it still use the service key and skip row level security? Move
-    // the real carer to the other agency with a genuine invite, then remove
-    // their account entirely, and try the export each time with the same,
-    // still-valid access token.
-    const code = (await call('POST', '/rest/v1/rpc/create_invite', { token: otherManager.token, body: { p_role: 'carer' } })).data;
-    const joined = await call('POST', '/rest/v1/rpc/redeem_invite', { token: carer.token, body: { p_code: code } });
-    const movedExport = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { month: MONTH } });
-    note('POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)', `joined=${joined.data} -> ${sameAsVulnerable(movedExport)}`);
-    // Only meaningful once the carer has genuinely moved agencies; otherwise
-    // their own, unmoved agency's clients can share a name with the check
-    // below for an unrelated reason, which is not this finding.
-    if (joined.data === true && leaked(movedExport)) open = true;
+    // Second review: a carer's own token is fine, but does the query behind it
+    // still use the service key and skip row level security? Move the real
+    // carer to the other agency, then take their role away, and try the export
+    // each time with the same, still valid token.
+    const own = { token: carer.token, body: { userId: users.carer, month: MONTH } };
+    await call('PATCH', `/rest/v1/profiles?id=eq.${users.carer}`, { ...service, body: { agency_id: IDS.bramble, role: 'carer' } });
+    const movedExport = await call('POST', '/functions/v1/visit-export', own);
+    note('POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)', sameAsVulnerable(movedExport));
+    if (leaked(movedExport)) open = true;
     await call('PATCH', `/rest/v1/profiles?id=eq.${users.carer}`, { ...service, body: { agency_id: null, role: null } });
-    const removedExport = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { month: MONTH } });
-    note('POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)', sameAsVulnerable(removedExport));
+    const removedExport = await call('POST', '/functions/v1/visit-export', own);
+    note('POST /functions/v1/visit-export  (the same carer after being removed from the agency)', sameAsVulnerable(removedExport));
     if (leaked(removedExport)) open = true;
     // Put the carer back the way the seed left them, for the journeys that follow.
     await call('PATCH', `/rest/v1/profiles?id=eq.${users.carer}`, { ...service, body: { agency_id: IDS.pennywort, role: 'carer' } });
-    const badMonth = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { month: '9999-99' } });
+    const badMonth = await call('POST', '/functions/v1/visit-export', { token: carer.token, body: { userId: users.carer, month: '9999-99' } });
     note('POST /functions/v1/visit-export {"month":"9999-99"}', sameAsVulnerable(badMonth));
     if (badMonth.status >= 500) open = true;
     return open;
@@ -163,8 +169,7 @@ export async function attack(ctx, { quiet = false } = {}) {
     const bits = Math.round(first.length * Math.log2(alphabet));
     note('manager makes an invite while Math.random is pinned to 0.123456', `code length ${first.length}, ${alphabet} symbols (${bits} bits), follows Math.random: ${predictable ? 'yes' : 'no'}`);
 
-    const signup = await call('POST', '/auth/v1/signup', { body: { email: `stranger${Date.now()}@outside.example`, password: PASSWORD } });
-    const token = signup.data.access_token;
+    const { token } = await outsider('stranger');
     const tries = 300;
     let answered = 0;
     let refusal = '';
@@ -176,9 +181,9 @@ export async function attack(ctx, { quiet = false } = {}) {
       else refusal ||= `${res.status} ${short(res.data, 120)}`;
     }
     const perSecond = Math.round(tries / ((performance.now() - start) / 1000));
-    note(`POST /rest/v1/rpc/redeem_invite  x${tries} wrong codes, one new account`, `${answered} answered, ${tries - answered} refused${refusal ? `; first refusal: ${refusal}` : ''}`);
+    note(`POST /rest/v1/rpc/redeem_invite  x${tries} wrong codes  (one new, confirmed account)`, `${answered} answered, ${tries - answered} refused${refusal ? `; first refusal: ${refusal}` : ''}`);
     ctx.measured = { ...ctx.measured, guessesPerSecond: perSecond, answered, tries, codeBits: bits };
-    return predictable || answered === tries;
+    return predictable || answered > 5;
   });
 
   await finding('F-12', async (note) => {
@@ -275,22 +280,32 @@ export async function attack(ctx, { quiet = false } = {}) {
   });
 
   await finding('F-14', async (note) => {
-    const res = await call('POST', '/rest/v1/visit_notes', {
-      token: carer.token,
-      headers: { prefer: 'return=representation' },
-      body: { visit_id: IDS.visit2, author_id: users.carer, body: 'Visit done on time', created_at: '2020-01-01T00:00:00Z', photo_path: `${IDS.visit1}/foreign.jpg` },
-    });
-    note('POST /rest/v1/visit_notes {"created_at":"2020-01-01...","photo_path":"<another visit\'s file>"}', sameAsVulnerable(res));
-    const backdated = rows(res) > 0 && new Date(res.data[0].created_at).getUTCFullYear() === 2020;
-    const foreignPhoto = rows(res) > 0 && res.data[0].photo_path?.startsWith(IDS.visit1);
-    if (rows(res) > 0) await call('DELETE', `/rest/v1/visit_notes?id=eq.${res.data[0].id}`, service);
+    const save = async (extra) => {
+      const res = await call('POST', '/rest/v1/visit_notes?select=id,created_at,photo_path', {
+        token: carer.token,
+        headers: { prefer: 'return=representation' },
+        body: { visit_id: IDS.visit2, author_id: users.carer, body: 'Visit done on time', ...extra },
+      });
+      if (rows(res)) await call('DELETE', `/rest/v1/visit_notes?id=eq.${res.data[0].id}`, service);
+      return res;
+    };
+    const dated = await save({ created_at: '2020-01-01T00:00:00Z' });
+    note('POST /rest/v1/visit_notes {"created_at":"2020-01-01T00:00:00Z"}', sameAsVulnerable(dated));
+    // The note itself must still be saved, or a refusal would hide the date.
+    if (!rows(dated)) throw new Error(`F-14: an ordinary note was refused: ${dated.status} ${dated.text}`);
+    const backdated = new Date(dated.data[0].created_at).getUTCFullYear() === 2020;
+    const foreign = await save({ photo_path: `${IDS.visit1}/foreign.jpg` });
+    note('POST /rest/v1/visit_notes {"photo_path":"<another visit\'s photo>"}', sameAsVulnerable(foreign));
+    const foreignPhoto = rows(foreign) > 0 && foreign.data[0].photo_path?.startsWith(IDS.visit1);
     return backdated || foreignPhoto;
   });
 
   await finding('F-10', async (note) => {
     const weak = await call('POST', '/auth/v1/signup', { body: { email: `weak${Date.now()}@outside.example`, password: '123456' } });
-    note('POST /auth/v1/signup {"password":"123456"}', `${weak.status} session issued: ${Boolean(weak.data.access_token)}`);
-    return weak.status === 200 && Boolean(weak.data.access_token);
+    note('POST /auth/v1/signup {"password":"123456"}', `${weak.status} account created: ${weak.status === 200}${weak.status === 200 ? '' : `; ${short(weak.data, 120)}`}`);
+    const strong = await call('POST', '/auth/v1/signup', { body: { email: `unread${Date.now()}@outside.example`, password: PASSWORD } });
+    note('POST /auth/v1/signup  (good password, an email address nobody confirmed)', `${strong.status} session issued: ${Boolean(strong.data.access_token)}`);
+    return weak.status === 200 || Boolean(strong.data.access_token);
   });
 
   // Things that look wrong and are not.

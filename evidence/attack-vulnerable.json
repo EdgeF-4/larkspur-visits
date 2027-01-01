@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T08:02:00.720Z",
+  "date": "2027-01-01T08:14:23.169Z",
   "version": "vulnerable (2b088d5)",
   "results": [
     {
@@ -47,7 +47,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d6..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a84d5\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
@@ -59,7 +59,7 @@
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d6..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a84d5\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"871628cb-57b8-414a-b2ac-6e03621a..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
@@ -67,7 +67,7 @@
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"387a3b34-2e54-4c08-8b2e-3206607e2da0\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"6031b12c-7749-4ebb-8533-e84c4c522d2e\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -89,16 +89,16 @@
           "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
         },
         {
-          "request": "POST /functions/v1/visit-export  (the real carer, moved to Bramblefold with a genuine invite)",
-          "response": "joined=false -> 400 {\"error\":\"userId and month are required\"}"
+          "request": "POST /functions/v1/visit-export  (a carer who has moved to another agency asks for the old visits)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
         },
         {
-          "request": "POST /functions/v1/visit-export  (the same carer, account now removed: agency and role are null)",
-          "response": "400 {\"error\":\"userId and month are required\"}"
+          "request": "POST /functions/v1/visit-export  (the same carer after being removed from the agency)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
         },
         {
           "request": "POST /functions/v1/visit-export {\"month\":\"9999-99\"}",
-          "response": "400 {\"error\":\"userId and month are required\"}"
+          "response": "500 Internal Server Error"
         }
       ]
     },
@@ -117,7 +117,7 @@
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"e0c3adee-8211-45c6-aab5-7e02e93de09e\",\"version\":\"24f8f47e-e392-414d-8e97-bdba41047501\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"6ac13215-82fc-4b00-98a0-09f43cd0535b\",\"version\":\"2c71e518-bed1-4a2b-ab6a-e57f88fc0cf1\"}"
         }
       ]
     },
@@ -131,7 +131,7 @@
           "response": "code length 6, 10 symbols (20 bits), follows Math.random: yes"
         },
         {
-          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account",
+          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes  (one new, confirmed account)",
           "response": "300 answered, 0 refused"
         }
       ]
@@ -238,8 +238,12 @@
       "open": true,
       "proof": [
         {
-          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01...\",\"photo_path\":\"<another visit's file>\"}",
-          "response": "201 [{\"id\":\"ef98e4fb-aa70-40e6-a1c8-27d778d0cda4\",\"visit_id\":\"d0000000-0000-4000-8000-000000000002\",\"author_id\":\"28e0a88d-11ac-4328-b8cb-87ad11d69350\",\"body\":\"Visit done on time\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/..."
+          "request": "POST /rest/v1/visit_notes {\"created_at\":\"2020-01-01T00:00:00Z\"}",
+          "response": "201 [{\"id\":\"1cc7e58c-cc06-4249-90b1-bb405b19b739\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"photo_path\":null}]"
+        },
+        {
+          "request": "POST /rest/v1/visit_notes {\"photo_path\":\"<another visit's photo>\"}",
+          "response": "201 [{\"id\":\"d5ed9559-7d93-423d-abb3-ab7145e022db\",\"created_at\":\"2027-01-01T08:14:22.983427+00:00\",\"photo_path\":\"d0000000-0000-4000-8000-000000000001/foreign.jpg\"}]"
         }
       ]
     },
@@ -250,6 +254,10 @@
       "proof": [
         {
           "request": "POST /auth/v1/signup {\"password\":\"123456\"}",
+          "response": "200 account created: true"
+        },
+        {
+          "request": "POST /auth/v1/signup  (good password, an email address nobody confirmed)",
           "response": "200 session issued: true"
         }
       ]
@@ -282,7 +290,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 341,
+    "guessesPerSecond": 340,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

@@ -1,5 +1,5 @@
 # command: npm run retest  (normal step)
-# date: 2027-01-01T08:03:29.021Z
+# date: 2027-01-01T08:15:35.367Z
 # version: fixed (ff6aded)
 
 PASS  Manager sees the agency visits and a door code  (2 visits, door code shown)

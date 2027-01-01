@@ -1,0 +1,29 @@
+commit f5eb89b686996cc00bb77f6a4abb1695ac7e5011
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 06:22:26 2027 +0000
+
+    Fix F-13, F-07, F-14: scope the staff roster by role, time-box a carer's door-code access, and stop a note from carrying a false date or a foreign photo
+
+diff --git a/supabase/migrations/20260103000003_fix_f14_note_integrity.sql b/supabase/migrations/20260103000003_fix_f14_note_integrity.sql
+new file mode 100644
+index 0000000..cc1e12a
+--- /dev/null
++++ b/supabase/migrations/20260103000003_fix_f14_note_integrity.sql
+@@ -0,0 +1,17 @@
++-- F-14: a care note's date and photo were whatever the caller sent: a carer
++-- could back-date a note to make it look like the visit happened on time,
++-- or attach another visit's photo to their own note. The record's date and
++-- its own photo are no longer the caller's to set.
++create function public.set_note_fields() returns trigger
++language plpgsql security definer set search_path = '' as $$
++begin
++  new.created_at := now();
++  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then
++    raise exception 'a note''s photo must belong to its own visit';
++  end if;
++  return new;
++end $$;
++
++create trigger set_note_fields_before_insert
++  before insert on public.visit_notes
++  for each row execute function public.set_note_fields();

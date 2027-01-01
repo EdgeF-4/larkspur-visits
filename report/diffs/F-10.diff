@@ -1,0 +1,37 @@
+commit f5eb89b686996cc00bb77f6a4abb1695ac7e5011
+Author: Edge <145369486+EdgeF-4@users.noreply.github.com>
+Date:   Fri Jan 1 06:22:26 2027 +0000
+
+    Fix F-13, F-07, F-14: scope the staff roster by role, time-box a carer's door-code access, and stop a note from carrying a false date or a foreign photo
+
+diff --git a/supabase/config.toml b/supabase/config.toml
+index 5355bd6..579fd7c 100644
+--- a/supabase/config.toml
++++ b/supabase/config.toml
+@@ -20,7 +20,8 @@ enabled = false
+ enabled = false
+ 
+ [local_smtp]
+-enabled = false
++enabled = true
++port = 56324
+ 
+ [analytics]
+ enabled = false
+@@ -29,13 +30,15 @@ enabled = false
+ site_url = "larkspur://"
+ # A new signing secret is generated for each test run and is never committed.
+ jwt_secret = "env(LARKSPUR_JWT_SECRET)"
++minimum_password_length = 10
++password_requirements = "lower_upper_letters_digits"
+ 
+ [auth.rate_limit]
+ sign_in_sign_ups = 1000
+ 
+ [auth.email]
+ enable_signup = true
+-enable_confirmations = false
++enable_confirmations = true
+ 
+ [edge_runtime]
+ enabled = true
