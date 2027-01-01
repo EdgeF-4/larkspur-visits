@@ -78,6 +78,8 @@ export const EXCERPTS = {
 +  new.created_at := now();
 +  if new.photo_path is not null and split_part(new.photo_path, '/', 1) <> new.visit_id::text then
 +    raise exception 'a note''s photo must belong to its own visit';` },
+  'F-15': { show: [0, 1], file: 'src/lib/supabase.ts', lines: `
++  global: { headers: { 'Cache-Control': 'no-store' } },`, more: 'DEVICE' },
   'F-10': { show: [0, 1], file: 'supabase/config.toml', lines: `
 +minimum_password_length = 10
 +password_requirements = "lower_upper_letters_digits"

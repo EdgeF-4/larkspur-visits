@@ -9,12 +9,12 @@ from mathutils import Vector
 state, out = sys.argv[1], sys.argv[2]
 width = int(sys.argv[3]) if len(sys.argv) > 3 else 1440
 samples = int(sys.argv[4]) if len(sys.argv) > 4 else 32
-# Ratings of the 16 findings, worst first (report/findings.mjs). Degrees each door is open.
-RATINGS = ['Critical'] * 2 + ['High'] * 4 + ['Medium'] * 8 + ['Low'] * 2
+# Ratings of the 17 findings, worst first (report/findings.mjs). Degrees each door is open.
+RATINGS = ['Critical'] * 2 + ['High'] * 4 + ['Medium'] * 9 + ['Low'] * 2
 ANGLE = {'Critical': 88, 'High': 58, 'Medium': 31, 'Low': 13}
 PAINT = ['#7a1f24', '#1f4d3f', '#22406b', '#b5812a', '#5b2a4e', '#2b6a70', '#8a3b1c', '#33475a']
 ROOM = ['#d8b98a', '#c9a58c', '#b9c0a0', '#dcc39a', '#c8b2a6', '#d1b27c']
-COLS, BAY, FLOOR = 8, 2.15, 2.95
+COLS, BAY, FLOOR = 9, 2.15, 2.95
 rnd = random.Random(7)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -215,8 +215,22 @@ try:
     FONT = bpy.data.fonts.load(sys.argv[5]) if len(sys.argv) > 5 else None
 except RuntimeError:
     FONT = None
-for n in range(16):
+for n in range(len(RATINGS)):
     flat(n)
+# The last bay has no flat: a bank of letter boxes, a lamp and a bench against the wall.
+cx = (COLS - 1) / 2 * BAY
+box(cx - BAY / 2, cx + BAY / 2, 0, .3, 0, FLOOR - .2, brick)
+box(cx - .68, cx + .62, -.14, 0, 1.0, 1.92, iron, .012)
+for i in range(17):
+    a, b = cx - .65 + (i % 6) * .208, 1.64 - (i // 6) * .3
+    box(a, a + .196, -.155, -.13, b, b + .25, pad, .006); box(a + .04, a + .156, -.16, -.15, b + .17, b + .19, iron)
+    cyl(a + .098, -.16, b + .07, .012, .02, brass, 'Y')
+for lx in (cx - .6, cx + .48):
+    box(lx, lx + .05, -.5, -.12, 0, .42, iron)
+for i in range(3):
+    box(cx - .7, cx + .64, -.52 + i * .14, -.4 + i * .14, .42, .46, paints[6], .006)
+box(cx - .09, cx + .05, -.2, 0, 2.3, 2.42, iron, .01); cyl(cx - .02, -.16, 2.25, .05, .1, mat('lamp', '#ffdca6', .5, 0, 7))
+light(cx - .02, -.3, 2.15, 9, '#ffc27d', .12)
 X = COLS * BAY / 2
 for s in (-1, 1):
     box(min(s * X, s * (X + 3)), max(s * X, s * (X + 3)), 0, .3, 0, 2 * FLOOR, brick)
@@ -227,7 +241,7 @@ box(-X - 3, X + 3, -.9, .3, 2 * FLOOR - .2, 2 * FLOOR - .02, slab, .01)
 # Railing: a rail, a foot rail and thin posts.
 for z in (1.02, .12):
     cyl(0, -1.2, FLOOR + z, .018 if z > 1 else .01, 2 * X + 6, iron, 'X')
-for i in range(-9, 10):
+for i in range(-10, 11):
     box(i * BAY / 2 - .012, i * BAY / 2 + .012, -1.212, -1.188, FLOOR, FLOOR + 1.02, iron)
 cyl(X - .02 - BAY * 0, -.06, FLOOR, .045, 2 * FLOOR, iron)
 
@@ -239,9 +253,9 @@ key = light(-14, -16, 10, 5200, '#a9c2ea', 5)
 key.rotation_euler = (Vector((0, 0, 2.5)) - key.location).to_track_quat('-Z', 'Y').to_euler()
 
 cam = bpy.data.cameras.new('c'); c = bpy.data.objects.new('c', cam); S.collection.objects.link(c); S.camera = c
-c.location = (0, -46, 4.2); cam.lens = 90
+c.location = (0, -46, 4.2); cam.lens = 80
 c.rotation_euler = (Vector((0, 0, 2.78)) - c.location).to_track_quat('-Z', 'Y').to_euler()
-S.render.resolution_x, S.render.resolution_y, S.render.resolution_percentage = width, round(width * .375), 100
+S.render.resolution_x, S.render.resolution_y, S.render.resolution_percentage = width, round(width / 3), 100
 S.render.engine = 'CYCLES'
 S.cycles.samples, S.cycles.use_denoising, S.cycles.max_bounces = samples, True, 7
 S.cycles.sample_clamp_indirect = 4

@@ -15,4 +15,5 @@ export const TITLES = {
   'F-07': 'A carer keeps a client\'s door code long after their last visit is done',
   'F-14': 'A care note can be saved with a false date or another visit\'s photo',
   'F-10': 'Signup accepts a weak password with no email confirmation',
+  'F-15': 'Door codes and care notes stay on the phone after signing out',
 };

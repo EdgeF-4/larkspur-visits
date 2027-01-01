@@ -308,6 +308,36 @@ export async function attack(ctx, { quiet = false } = {}) {
     return weak.status === 200 || Boolean(strong.data.access_token);
   });
 
+  // Found on the running Android build (evidence/device/), not planted. What lands on the phone's disk
+  // can only be read there; what decides it can be read here: Android's HTTP client keeps every reply
+  // whose request or answer does not say no-store, and its image loader keeps every web image.
+  await finding('F-15', async (note) => {
+    const { app } = await phone(ctx.logic);
+    await app.api.signIn(PEOPLE.carer.email, PASSWORD);
+    const real = globalThis.fetch;
+    const kept = [];
+    let asked = 0;
+    globalThis.fetch = async (url, init) => {
+      const res = await real(url, init);
+      const says = `${new Headers(init?.headers).get('cache-control')} ${res.headers.get('cache-control')}`;
+      if ((init?.method ?? 'GET') === 'GET') {
+        asked += 1;
+        if (!says.includes('no-store')) kept.push(new URL(url).pathname.split('/').pop());
+      }
+      return res;
+    };
+    try {
+      await hush(async () => { await app.api.getVisit(IDS.visit1); await app.api.listNotes(IDS.visit1); });
+    } finally {
+      globalThis.fetch = real;
+    }
+    note('open a visit; list the replies Android may write to its disk cache', kept.length ? `${kept.length} of ${asked} may be kept: ${kept.join(', ')}` : `0 of ${asked} may be kept`);
+    const screen = fs.readFileSync(path.join(ctx.dir, 'app', 'visit', '[id].tsx'), 'utf8');
+    const web = /<Image source=\{\{ uri: n\.photo_url \}\}/.test(screen);
+    note('how the visit screen shows a photo', web ? 'hands the web address to the image loader, which keeps a copy on disk' : 'fetches it with no-store and shows it from memory');
+    return kept.length > 0 || web;
+  });
+
   // Things that look wrong and are not.
   async function fine(id, title, test) {
     const [ok, detail] = await test();

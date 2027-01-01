@@ -47,6 +47,7 @@ create policy "mutation: open again" on public.visit_notes for select to authent
     sql: `create policy "mutation: open again" on public.client_access for select to authenticated using (public.can_see_client(client_id));`,
   },
   'F-14': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/migrations/20260103000003_fix_f14_note_integrity.sql'] },
+  'F-15': { commit: 'Fix F-15:' },
   'F-10': { commit: 'Fix F-13, F-07, F-14:', paths: ['supabase/config.toml'] },
 };
 

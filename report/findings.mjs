@@ -157,6 +157,15 @@ export const FINDINGS = [
     effort: 'Two config settings: a minimum password strength, and email confirmation before a session is issued.',
     diff: 'F-10',
   },
+  {
+    id: 'F-15',
+    severity: 'Medium',
+    cvss: 'CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N',
+    plain: "Signing out removes the session but not what it fetched. Door codes, contacts, care notes and photos stay readable in the app's cache for whoever holds the phone and can get past its lock.",
+    masvs: ['MASVS-STORAGE-1', 'MASVS-STORAGE-2'],
+    effort: 'Two small changes: tell Android not to store the replies, and load photos without its image cache.',
+    diff: 'F-15',
+  },
 ];
 
 export const FINE = [
