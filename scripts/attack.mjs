@@ -366,6 +366,7 @@ export async function attack(ctx, { quiet = false } = {}) {
   });
 
   if (!quiet) print(ctx, results, checked);
+  results.sort((a, b) => a.id.localeCompare(b.id));
   return { results, checked, measured: ctx.measured };
 }
 

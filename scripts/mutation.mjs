@@ -106,7 +106,7 @@ async function prepareMutated(id) {
 }
 
 const only = process.argv.slice(2);
-const ids = only.length ? only : Object.keys(FIXES);
+const ids = only.length ? only : Object.keys(FIXES).sort();
 const lines = [];
 let allGood = true;
 
