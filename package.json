@@ -36,13 +36,14 @@
   },
   "scripts": {
     "retest": "node scripts/retest.mjs",
-    "test": "node scripts/retest.mjs",
+    "test": "node scripts/retest.mjs && node --test \"test/unit/*.test.mjs\"",
     "attack": "node scripts/attack.mjs",
     "normal": "node scripts/normal.mjs",
     "screens": "node scripts/screens.mjs",
     "unit": "node --test 'test/unit/*.test.mjs'",
     "stop": "supabase stop --no-backup --project-id larkspur-visits",
-    "start": "expo start"
+    "start": "expo start",
+    "report": "node scripts/build-report.mjs && node report/cover.mjs"
   },
   "engines": {
     "node": ">=22"
