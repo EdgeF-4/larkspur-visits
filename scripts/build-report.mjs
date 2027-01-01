@@ -81,20 +81,20 @@ if (drawn.join() !== ranked.map((f) => f.severity).join()) throw new Error('the 
 const part = (x0, y0, x1, y1) => `background-size:${(1e4 / (x1 - x0)).toFixed(2)}% ${(1e4 / (y1 - y0)).toFixed(2)}%;background-position:${((x0 / (100 - (x1 - x0))) * 100).toFixed(3)}% ${((y0 / (100 - (y1 - y0))) * 100).toFixed(3)}%`;
 const at = (x0, y0, x1, y1) => `left:${x0.toFixed(2)}%;top:${y0.toFixed(2)}%;width:${(x1 - x0).toFixed(2)}%;height:${(y1 - y0).toFixed(2)}%`;
 const bay = (i) => {
-  const col = i % 8;
-  const edge = (c) => (c === 0 ? 0 : c === 8 ? 100 : DOORS[(i - col) + c][0] - 1.1);
-  return [edge(col), i < 8 ? 0 : 51, edge(col + 1), i < 8 ? 51 : 100];
+  const col = i % 9;
+  const edge = (c) => (c === 0 ? 0 : DOORS[c] && c < 9 ? DOORS[c][0] - 1 : 100);
+  return [edge(col), i < 9 ? 0 : 51, edge(col + 1), i < 9 ? 51 : 100];
 };
 const tip = (f, i) => `${i + 1}. ${f.title}. ${f.severity} ${f.base.toFixed(1)}`;
 const street = h`<div class="scroll"><div class="street" id="street">
 ${join(ranked.map((f, i) => raw(`<i style="${at(...bay(i))};${part(...bay(i))}"></i>`)))}
-<img src="img/street-open.jpg" alt="A street of 16 front doors at dusk. All of them stand open, and the worst flaws stand widest."><img src="img/street-shut.jpg" alt="The same street. All 16 doors are shut.">
+<img src="img/street-open.jpg" alt="A street of 17 front doors at dusk. All of them stand open, and the worst flaws stand widest."><img src="img/street-shut.jpg" alt="The same street. All 17 doors are shut.">
 ${join(ranked.map((f, i) => h`<a href="#${f.id}" aria-label="${tip(f, i)}" style="${at(...DOORS[i])}"></a>`))}
 </div></div>`;
 const leaf = (i) => {
   const [x0, y0, x1, y1] = DOORS[i];
   const box = [x0 - .35, y0 - .6, x1 + .35, y1 + 1.2];
-  const style = raw(`aspect-ratio:${(box[2] - box[0]) * 8} / ${(box[3] - box[1]) * 3};${part(...box)}`);
+  const style = raw(`aspect-ratio:${(box[2] - box[0]) * 3} / ${box[3] - box[1]};${part(...box)}`);
   return h`<div class="leaf" aria-hidden="true"><span class="was" style="${style}"></span><span class="now" style="${style}"></span></div>`;
 };
 const script = raw(`<script>
@@ -216,7 +216,7 @@ const writeup = h`
 <header class="opening">
 <p class="own">Larkspur Visits. Own demo project, not client work. The company and the people are invented.</p>
 <div class="say"><h1>Anyone on the internet could read the door codes.</h1></div>
-<div class="pair"><figure><img src="img/street-open.jpg" alt="16 front doors standing open"><figcaption>First build: ${total} flaws, ${total} doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 16 doors, shut"><figcaption>After the fixes: the same ${total} tests, 0 doors open.</figcaption></figure></div>
+<div class="pair"><figure><img src="img/street-open.jpg" alt="17 front doors standing open"><figcaption>First build: ${total} flaws, ${total} doors open. The wider, the worse.</figcaption></figure><figure><img src="img/street-shut.jpg" alt="The same 17 doors, shut"><figcaption>After the fixes: the same ${total} tests, 0 doors open.</figcaption></figure></div>
 </header><main class="text">
 <p>Larkspur Visits is an Expo and Supabase app that tells home carers where to go and how to get in. In the first build, one request with no sign-in was enough:</p>
 <dl class="ex"><dt>Ask</dt><dd>${taken.request}</dd><dt>Before</dt><dd class="open">${answer(taken.response)}</dd><dt>After</dt><dd class="closed">${answer(now.response)}</dd></dl>

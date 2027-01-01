@@ -19,7 +19,7 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 1600px; height: 1200px; background: #231a1c; color: #f5eee6; font-family: 'Cabin'; position: relative; overflow: hidden; }
 h1 { font: 62px/1 'Besley'; letter-spacing: -.015em; padding: 20px 40px 0; height: 92px; }
-.row { position: relative; height: 490px; background-size: 1600px 600px; background-position: 0 -57px; }
+.row { position: relative; height: 490px; background-size: 1600px 533px; background-position: 0 -22px; }
 .open { background-image: url('${data('img/street-open.jpg', 'image/jpeg')}'); }
 .shut { background-image: url('${data('img/street-shut.jpg', 'image/jpeg')}'); }
 .say { padding: 0 40px; font-size: 29px; line-height: 44px; height: 46px; }
