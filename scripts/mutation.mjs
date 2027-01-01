@@ -21,7 +21,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const FIXES = {
   'F-01': { commit: 'Fix F-01:' },
   // F-02 and F-05 add functions that later migrations use, so their commits
-  // cannot be taken out of the middle. For these two the hole is put back by
+  // cannot be taken out of the middle. For these the hole is put back by
   // one extra migration at the end: the same open access the first build had,
   // on this finding's own tables only.
   'F-02': {
@@ -33,7 +33,11 @@ create policy "mutation: open again" on public.client_access for select to anon 
 create policy "mutation: open again" on public.visit_notes for select to authenticated using (true);`,
   },
   'F-04': { commit: 'Fix F-04 (round 2):' }, // the real, final fix; round one ("Fix F-04:") stays in place either way
-  'F-03': { commit: 'Fix F-03:' },
+  // A later migration replaces one of this fix's rules: the public bucket is put back instead.
+  'F-03': {
+    sql: `update storage.buckets set public = true where id = 'visit-photos';
+create policy "mutation: open again" on storage.objects for select using (bucket_id = 'visit-photos');`,
+  },
   'F-06': { commit: 'Fix F-06:' },
   'F-12': { commit: 'Fix F-12:' },
   'F-08': { commit: 'Fix F-08:' },
