@@ -8,7 +8,7 @@ const VISIT_COLUMNS = 'id, starts_at, status, clients ( id, display_name, addres
 export async function signIn(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
-  log('auth', 'signed in', JSON.stringify(data.session));
+  log('auth', 'signed in');
   return data.session;
 }
 
@@ -66,7 +66,7 @@ export async function getVisit(id: string): Promise<{ visit: VisitRow; access: C
     .select('door_code, contact_name, contact_phone')
     .eq('client_id', visit.clients!.id)
     .maybeSingle();
-  log('visit', 'opened', visit.clients, access.data);
+  log('visit', 'opened', { visit: id });
   return { visit, access: access.data as ClientAccess | null };
 }
 
@@ -102,7 +102,7 @@ export async function addNote(visitId: string, body: string, photo?: { data: Arr
     .from('visit_notes')
     .insert({ visit_id: visitId, author_id: profile.id, body, photo_path: photoPath });
   if (error) throw error;
-  log('note', 'saved', visitId, body);
+  log('note', 'saved', { visit: visitId });
 }
 
 export async function completeVisit(id: string) {
