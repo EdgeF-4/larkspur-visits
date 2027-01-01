@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { activatePro, createInvite, monthlyReport, myAgency } from '../src/lib/api';
+import { createInvite, monthlyReport, myAgency } from '../src/lib/api';
 import { addCarer } from '../src/lib/admin';
 import type { Agency } from '../src/lib/types';
 import { Body, Button, Card, Field, Label, Screen, Title } from '../src/ui/theme';
@@ -37,7 +37,7 @@ export default function Team() {
             return `${r.done} of ${r.visits} visits done in ${month}`;
           })} />
         ) : (
-          <Button title="Upgrade to Pro, $29 a month" onPress={() => run(async () => { await activatePro(); return 'Pro is on'; })} />
+          <Button title="Upgrade to Pro, $29 a month" onPress={() => run(async () => 'Pro switches on when the payment is confirmed')} />
         )}
       </Card>
       <Label>Invite</Label>

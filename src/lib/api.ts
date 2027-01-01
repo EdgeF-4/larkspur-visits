@@ -134,10 +134,3 @@ export async function monthlyReport(month: string) {
   if (error) throw error;
   return data as { visits: number; done: number };
 }
-
-// Called when the checkout screen reports a successful payment.
-export async function activatePro() {
-  const agency = await myAgency();
-  const { error } = await supabase.from('agencies').update({ plan: 'pro' }).eq('id', agency!.id);
-  if (error) throw error;
-}
