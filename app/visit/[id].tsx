@@ -7,6 +7,22 @@ import { runLinkActions, LinkParams } from '../../src/lib/deeplink';
 import type { ClientAccess, Note, VisitRow } from '../../src/lib/types';
 import { Body, Button, Card, Door, Field, Keys, Label, Row, Screen, Stack, Title } from '../../src/ui/theme';
 
+// Android's image loader keeps web images on disk, so the photo is fetched
+// here and handed over as data, which it does not store.
+function Photo({ url }: { url: string }) {
+  const [uri, setUri] = useState<string>();
+  useEffect(() => {
+    fetch(url, { headers: { 'Cache-Control': 'no-store' } })
+      .then((r) => r.blob())
+      .then((blob) => {
+        const reader = new FileReader();
+        reader.onload = () => setUri(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+  }, [url]);
+  return <Image source={uri ? { uri } : undefined} style={{ height: 190, borderRadius: 6 }} accessibilityLabel="Photo with this note" />;
+}
+
 export default function Visit() {
   const params = useLocalSearchParams() as LinkParams;
   const id = params.id!;
@@ -68,7 +84,7 @@ export default function Visit() {
       {notes.map((n) => (
         <Card key={n.id}>
           <Body>{n.body}</Body>
-          {n.photo_url ? <Image source={{ uri: n.photo_url }} style={{ height: 190, borderRadius: 6 }} accessibilityLabel="Photo with this note" /> : null}
+          {n.photo_url ? <Photo url={n.photo_url} /> : null}
         </Card>
       ))}
       <Field placeholder="What happened on this visit" value={text} onChangeText={setText} multiline />
