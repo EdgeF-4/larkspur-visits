@@ -25,7 +25,11 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/newsreader": "^6.0.3",
+    "@fontsource/source-sans-3": "^6.0.2",
     "@types/react": "^19.3.4",
+    "ae-cvss-calculator": "^1.0.13",
     "esbuild": "^0.28.2",
     "supabase": "^3.8.0",
     "typescript": "~5.9"

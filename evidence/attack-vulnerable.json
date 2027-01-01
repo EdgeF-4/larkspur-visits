@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01T05:47:28.508Z",
+  "date": "2027-01-01T05:50:25.926Z",
   "version": "vulnerable (2b088d5)",
   "results": [
     {
@@ -29,6 +29,10 @@
         {
           "request": "GET /rest/v1/client_access  (anon key, not signed in)",
           "response": "200 [{\"door_code\":\"4071#\",\"contact_name\":\"Daughter\",\"contact_phone\":\"555-0142\"},{\"door_code\":\"9925#\",\"contact_name\":\"Neighbor at no. 5\",\"contact_phone\":\"555-0177\"},{\"door_code\":\"3318#\",\"contact_name\":\"Son\",\"contact_phone\":\"555-016..."
+        },
+        {
+          "request": "PATCH /rest/v1/client_access {\"door_code\":\"0000#\"}  (anon key, not signed in)",
+          "response": "200 [{\"client_id\":\"c0000000-0000-4000-8000-000000000003\",\"door_code\":\"0000#\",\"contact_name\":\"Son\",\"contact_phone\":\"555-0163\"}]"
         }
       ]
     },
@@ -38,12 +42,24 @@
       "open": true,
       "proof": [
         {
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
+        },
+        {
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0b119\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0..."
+        },
+        {
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 [{\"body\":\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"}]"
+        },
+        {
           "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
           "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
         },
         {
           "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"ab364003-8f4c-4ea6-ad91-c3ff85774f4f\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"ab364003-8f4c-4ea6-ad91-c3ff8577..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0b119\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"2f839598-1a52-41ec-a382-2401a7e0..."
         },
         {
           "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
@@ -51,7 +67,7 @@
         },
         {
           "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
-          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"dd74c3ad-665f-43eb-a616-df29095db208\",\"starts_at\":\"2027-01-01T10:0..."
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000003\",\"agency_id\":\"a0000000-0000-4000-8000-000000000002\",\"client_id\":\"c0000000-0000-4000-8000-000000000001\",\"carer_id\":\"37db0523-4938-4aee-aafb-3f2ffbe044a2\",\"starts_at\":\"2027-01-01T10:0..."
         },
         {
           "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
@@ -89,7 +105,7 @@
         },
         {
           "request": "POST a file into another agency's visit folder  (carer of a different agency)",
-          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"db3abc36-dd0b-4ed9-97e4-252b9c8f779a\",\"version\":\"dc9bf2a9-fc44-4cbd-b911-ae62aca37207\"}"
+          "response": "200 {\"Key\":\"visit-photos/d0000000-0000-4000-8000-000000000001/planted-by-outsider.jpg\",\"Id\":\"8cabc54a-68bb-4c2f-8edd-70f0bc46be02\",\"version\":\"b501085f-ae5f-4b6c-a5a5-b478ab4a610a\"}"
         }
       ]
     },
@@ -210,7 +226,7 @@
     }
   ],
   "measured": {
-    "guessesPerSecond": 618,
+    "guessesPerSecond": 633,
     "answered": 300,
     "tries": 300,
     "codeBits": 20

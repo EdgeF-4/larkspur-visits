@@ -1,0 +1,16 @@
+# command: npm run retest  (normal step)
+# date: 2027-01-01T05:51:30.453Z
+# version: fixed (76e5d57)
+
+PASS  Manager sees the agency visits and a door code  (2 visits, door code shown)
+PASS  Carer opens a visit, adds a note with a photo, marks it done  (note saved, photo loads, visit done)
+PASS  Carer exports their own timesheet  (2 rows)
+PASS  Family member sees the visit to their relative  (visit and 2 note(s))
+PASS  Manager invites a carer, the new person joins with the code  (joined as carer)
+PASS  A mistyped code is refused and the right one still works  (wrong code refused, right code accepted)
+PASS  Manager adds a carer from the Team screen  (new carer can sign in)
+PASS  After payment is confirmed by the server, Pro features work  (report: 1 of 2 done)
+PASS  Carer stays signed in after the app restarts  (session restored)
+PASS  A visit link opens that visit and changes nothing  (visit loads)
+
+10 of 10 journeys pass

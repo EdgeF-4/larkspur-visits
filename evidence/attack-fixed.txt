@@ -1,0 +1,86 @@
+# command: npm run retest  (attack step)
+# date: 2027-01-01T05:51:29.104Z
+# version: fixed (76e5d57)
+
+CLOSED  F-01  Master database key is inside the app
+          read the keys out of the Android bundle
+            -> keys found, by role: anon
+          replay the key taken from the old build (signing secret rotated)
+            -> 401 {"code":"PGRST301","details":"None of the keys was able to decode the JWT","hint":null,"message":"No suitable key or wrong key type"}
+          POST /functions/v1/add-carer  (a carer, not a manager; the server function exists only after the fix)
+            -> 403 {"error":"managers only"}
+CLOSED  F-02  Door codes and emergency contacts are readable by anyone
+          GET /rest/v1/client_access  (anon key, not signed in)
+            -> 401 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.client_access TO anon;","message":"permission denied for table client_access"}
+          PATCH /rest/v1/client_access {"door_code":"0000#"}  (anon key, not signed in)
+            -> 401 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT, UPDATE ON public.client_access TO anon;","message":"permission denied for table client_access"}
+CLOSED  F-05  Any signed-in user reads every agency's clients and notes
+          GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 []
+          GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 []
+          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)
+            -> 200 []
+          GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 []
+          GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 []
+          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 []
+          PATCH /rest/v1/visits?id=eq.<own visit> {"client_id":"<other agency client>"}
+            -> 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.visits TO authenticated;","message":"permission denied for table visits"}
+          GET /rest/v1/clients  (one client family, should see only their relative)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"}]
+CLOSED  F-04  Timesheet export returns any carer's visits on request
+          POST /functions/v1/visit-export {"userId":"<someone else>"}  (anon key, not signed in)
+            -> 401 {"error":"sign in first"}
+          POST /functions/v1/visit-export {"userId":"<someone else>"}  (carer of a different agency)
+            -> 200 {"rows":[{"starts_at":"2027-01-01T10:00:00+00:00","client":"Ms. Varga","address":"27 Tanner Street","notes":[]}]}
+CLOSED  F-03  Visit photos are on public links
+          GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
+            -> 400 {"statusCode":"404","error":"Bucket not found","message":"Bucket not found","code":"NoSuchBucket"}
+          POST /storage/v1/object/list/visit-photos  (anon key)
+            -> 200 []
+          POST a file into another agency's visit folder  (carer of a different agency)
+            -> 400 {"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy","code":"AccessDenied"}
+CLOSED  F-06  Invite codes are short, predictable and can be guessed without limit
+          manager makes an invite while Math.random is pinned to 0.123456
+            -> code length 12, 32 symbols (60 bits), follows Math.random: no
+          POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account
+            -> 5 answered, 295 refused; first refusal: 400 {"code":"P0001","details":null,"hint":null,"message":"too many attempts, try again later"}
+CLOSED  F-12  A manager can switch on the paid plan without paying
+          PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)
+            -> 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;","message":"permission denied for table agencies"}
+          POST /rest/v1/rpc/monthly_report  (paid feature)
+            -> 400 {"code":"P0001","details":null,"hint":null,"message":"the monthly report needs the Pro plan"}
+CLOSED  F-08  Login session is kept in plain app storage
+          sign in with the app code, then read the plain app storage
+            -> no session token in plain storage
+          and the keystore-backed storage
+            -> 5 entries
+CLOSED  F-09  A link can mark a visit done and open an outside page
+          open larkspur://visit/<id>?action=complete&next=https://larkspur-login.invalid/signin
+            -> visit status after the link: planned; outside pages opened: none
+CLOSED  F-11  Tokens, door codes and health notes are written to the device log
+          sign in, open a visit, save a note; read what the app wrote to the device log
+            -> no personal data in 0 log lines
+CLOSED  F-16  The Android app allows unencrypted traffic
+          read the generated AndroidManifest.xml
+            -> usesCleartextTraffic=false
+CLOSED  F-17  Android backup is on and the app asks for permissions it does not use
+          read the generated AndroidManifest.xml
+            -> allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE
+
+Checked and fine
+OK      C-1  The anon key and project URL are inside the app
+          anon key found in bundle; rows it reads without sign-in: profiles 0, agencies 0, invites 0, visits 0, visit_notes 0, clients 0
+OK      C-2  A user can write to their own profile row
+          changing own role and agency: 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr...
+OK      C-3  The main activity is exported
+          exported components: activity .MainActivity. Needed for the launcher icon and larkspur:// links.
+OK      C-4  Math.random appears in the network code
+          src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
+
+Invite guessing speed on this machine: 498 per second
+
+0 open, 12 closed, of 12

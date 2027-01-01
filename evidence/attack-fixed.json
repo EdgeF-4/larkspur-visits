@@ -1,0 +1,234 @@
+{
+  "date": "2027-01-01T05:51:29.104Z",
+  "version": "fixed (76e5d57)",
+  "results": [
+    {
+      "id": "F-01",
+      "title": "Master database key is inside the app",
+      "open": false,
+      "proof": [
+        {
+          "request": "read the keys out of the Android bundle",
+          "response": "keys found, by role: anon"
+        },
+        {
+          "request": "replay the key taken from the old build (signing secret rotated)",
+          "response": "401 {\"code\":\"PGRST301\",\"details\":\"None of the keys was able to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"}"
+        },
+        {
+          "request": "POST /functions/v1/add-carer  (a carer, not a manager; the server function exists only after the fix)",
+          "response": "403 {\"error\":\"managers only\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-02",
+      "title": "Door codes and emergency contacts are readable by anyone",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /rest/v1/client_access  (anon key, not signed in)",
+          "response": "401 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT SELECT ON public.client_access TO anon;\",\"message\":\"permission denied for table client_access\"}"
+        },
+        {
+          "request": "PATCH /rest/v1/client_access {\"door_code\":\"0000#\"}  (anon key, not signed in)",
+          "response": "401 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT SELECT, UPDATE ON public.client_access TO anon;\",\"message\":\"permission denied for table client_access\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-05",
+      "title": "Any signed-in user reads every agency's clients and notes",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 []"
+        },
+        {
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 []"
+        },
+        {
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a stranger who has just signed up)",
+          "response": "200 []"
+        },
+        {
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 []"
+        },
+        {
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 []"
+        },
+        {
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 []"
+        },
+        {
+          "request": "PATCH /rest/v1/visits?id=eq.<own visit> {\"client_id\":\"<other agency client>\"}",
+          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.visits TO authenticated;\",\"message\":\"permission denied for table visits\"}"
+        },
+        {
+          "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-04",
+      "title": "Timesheet export returns any carer's visits on request",
+      "open": false,
+      "proof": [
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (anon key, not signed in)",
+          "response": "401 {\"error\":\"sign in first\"}"
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T10:00:00+00:00\",\"client\":\"Ms. Varga\",\"address\":\"27 Tanner Street\",\"notes\":[]}]}"
+        }
+      ]
+    },
+    {
+      "id": "F-03",
+      "title": "Visit photos are on public links",
+      "open": false,
+      "proof": [
+        {
+          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
+          "response": "400 {\"statusCode\":\"404\",\"error\":\"Bucket not found\",\"message\":\"Bucket not found\",\"code\":\"NoSuchBucket\"}"
+        },
+        {
+          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
+          "response": "200 []"
+        },
+        {
+          "request": "POST a file into another agency's visit folder  (carer of a different agency)",
+          "response": "400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"new row violates row-level security policy\",\"code\":\"AccessDenied\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-06",
+      "title": "Invite codes are short, predictable and can be guessed without limit",
+      "open": false,
+      "proof": [
+        {
+          "request": "manager makes an invite while Math.random is pinned to 0.123456",
+          "response": "code length 12, 32 symbols (60 bits), follows Math.random: no"
+        },
+        {
+          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account",
+          "response": "5 answered, 295 refused; first refusal: 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"too many attempts, try again later\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-12",
+      "title": "A manager can switch on the paid plan without paying",
+      "open": false,
+      "proof": [
+        {
+          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
+          "response": "403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.agencies TO authenticated;\",\"message\":\"permission denied for table agencies\"}"
+        },
+        {
+          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
+          "response": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"the monthly report needs the Pro plan\"}"
+        }
+      ]
+    },
+    {
+      "id": "F-08",
+      "title": "Login session is kept in plain app storage",
+      "open": false,
+      "proof": [
+        {
+          "request": "sign in with the app code, then read the plain app storage",
+          "response": "no session token in plain storage"
+        },
+        {
+          "request": "and the keystore-backed storage",
+          "response": "5 entries"
+        }
+      ]
+    },
+    {
+      "id": "F-09",
+      "title": "A link can mark a visit done and open an outside page",
+      "open": false,
+      "proof": [
+        {
+          "request": "open larkspur://visit/<id>?action=complete&next=https://larkspur-login.invalid/signin",
+          "response": "visit status after the link: planned; outside pages opened: none"
+        }
+      ]
+    },
+    {
+      "id": "F-11",
+      "title": "Tokens, door codes and health notes are written to the device log",
+      "open": false,
+      "proof": [
+        {
+          "request": "sign in, open a visit, save a note; read what the app wrote to the device log",
+          "response": "no personal data in 0 log lines"
+        }
+      ]
+    },
+    {
+      "id": "F-16",
+      "title": "The Android app allows unencrypted traffic",
+      "open": false,
+      "proof": [
+        {
+          "request": "read the generated AndroidManifest.xml",
+          "response": "usesCleartextTraffic=false"
+        }
+      ]
+    },
+    {
+      "id": "F-17",
+      "title": "Android backup is on and the app asks for permissions it does not use",
+      "open": false,
+      "proof": [
+        {
+          "request": "read the generated AndroidManifest.xml",
+          "response": "allowBackup=false; permissions the app does not need: none; all: INTERNET, VIBRATE"
+        }
+      ]
+    }
+  ],
+  "checked": [
+    {
+      "id": "C-1",
+      "title": "The anon key and project URL are inside the app",
+      "ok": true,
+      "detail": "anon key found in bundle; rows it reads without sign-in: profiles 0, agencies 0, invites 0, visits 0, visit_notes 0, clients 0"
+    },
+    {
+      "id": "C-2",
+      "title": "A user can write to their own profile row",
+      "ok": true,
+      "detail": "changing own role and agency: 403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr..."
+    },
+    {
+      "id": "C-3",
+      "title": "The main activity is exported",
+      "ok": true,
+      "detail": "exported components: activity .MainActivity. Needed for the launcher icon and larkspur:// links."
+    },
+    {
+      "id": "C-4",
+      "title": "Math.random appears in the network code",
+      "ok": true,
+      "detail": "src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)"
+    }
+  ],
+  "measured": {
+    "guessesPerSecond": 498,
+    "answered": 5,
+    "tries": 300,
+    "codeBits": 60
+  }
+}

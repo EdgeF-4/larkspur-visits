@@ -1,0 +1,8 @@
+# command: npm run retest
+# date: 2027-01-01T05:51:53.074Z
+# version: both tags
+
+vulnerable  findings open 12 of 12   normal journeys 10 of 10   checked-and-fine 4 of 4
+fixed       findings open 0 of 12   normal journeys 10 of 10   checked-and-fine 4 of 4
+
+As expected
