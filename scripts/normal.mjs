@@ -1,5 +1,5 @@
 // Normal use, driven through the app's own data layer. Must pass on both versions.
-import { client, login } from './lib/http.mjs';
+import { client, confirmSignup, login } from './lib/http.mjs';
 import { IDS, PASSWORD, PEOPLE, PHOTO, MONTH } from './lib/seed.mjs';
 import { phone } from './lib/build.mjs';
 
@@ -77,22 +77,28 @@ export async function normal(ctx, { quiet = false } = {}) {
     return `visit and ${notes.length} note(s)`;
   });
 
-  await journey('Manager invites a carer, the new person joins with the code', async () => {
+  await journey('Manager invites a carer, the new person confirms their email and joins with the code', async () => {
     const boss = await signedIn('manager');
     const code = await boss.app.api.createInvite('carer');
+    const email = `new${Date.now()}@pennywort.example`;
     const joiner = await phone(ctx.logic);
-    await joiner.app.api.signUp(`new${Date.now()}@pennywort.example`, PASSWORD, 'Carer Ibsen');
+    await joiner.app.api.signUp(email, PASSWORD, 'Carer Ibsen');
+    await confirmSignup(ctx.stack.mail, email);
+    await joiner.app.api.signIn(email, PASSWORD);
     expect(await joiner.app.api.redeemInvite(code), 'code refused');
     const profile = await joiner.app.api.myProfile();
     expect(profile.role === 'carer' && profile.agency_id === IDS.pennywort, 'not in the agency');
-    return 'joined as carer';
+    return 'confirmed email, joined as carer';
   });
 
   await journey('A mistyped code is refused and the right one still works', async () => {
     const boss = await signedIn('manager');
     const code = await boss.app.api.createInvite('carer');
+    const email = `typo${Date.now()}@pennywort.example`;
     const joiner = await phone(ctx.logic);
-    await joiner.app.api.signUp(`typo${Date.now()}@pennywort.example`, PASSWORD, 'Carer Dunne');
+    await joiner.app.api.signUp(email, PASSWORD, 'Carer Dunne');
+    await confirmSignup(ctx.stack.mail, email);
+    await joiner.app.api.signIn(email, PASSWORD);
     expect((await joiner.app.api.redeemInvite('WRONGCODE')) === false, 'wrong code accepted');
     expect(await joiner.app.api.redeemInvite(code), 'right code refused');
     return 'wrong code refused, right code accepted';

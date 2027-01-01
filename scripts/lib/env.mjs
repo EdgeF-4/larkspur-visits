@@ -68,7 +68,7 @@ export function startStack(dir) {
   run(SUPABASE, ['start', '--workdir', dir], { env, cwd: dir });
   const out = run(SUPABASE, ['status', '-o', 'env', '--workdir', dir], { env, cwd: dir });
   const vars = Object.fromEntries([...out.matchAll(/^([A-Z0-9_]+)="(.*)"$/gm)].map((m) => [m[1], m[2]]));
-  return { url: vars.API_URL, anon: vars.ANON_KEY, service: vars.SERVICE_ROLE_KEY };
+  return { url: vars.API_URL, anon: vars.ANON_KEY, service: vars.SERVICE_ROLE_KEY, mail: vars.MAILPIT_URL };
 }
 
 // The developer's .env. Every version gets the same three values; what ends up

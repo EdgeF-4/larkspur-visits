@@ -23,10 +23,14 @@ Deno.serve(async (req) => {
   const from = new Date(`${month}-01T00:00:00Z`);
   const to = new Date(from);
   to.setUTCMonth(to.getUTCMonth() + 1);
+  // Run as the caller, not the service key: row level security then limits
+  // this to visits the caller's own account may see, by its current agency
+  // and role, not just a carer_id match. A carer who has moved agencies, or
+  // whose account has been removed, gets nothing for the old agency's visits.
   const query =
     `${url}/rest/v1/visits?select=starts_at,clients(display_name,address),visit_notes(body)` +
     `&carer_id=eq.${userId}&starts_at=gte.${from.toISOString()}&starts_at=lt.${to.toISOString()}&order=starts_at`;
-  const res = await fetch(query, { headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` } });
+  const res = await fetch(query, { headers: { apikey: anonKey, authorization } });
   if (!res.ok) return reply({ error: 'export failed' }, 500);
   const rows = (await res.json()).map((v: any) => ({
     starts_at: v.starts_at,

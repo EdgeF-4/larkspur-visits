@@ -23,6 +23,26 @@ export async function login(call, email, password) {
   return { token: res.data.access_token, id: res.data.user.id };
 }
 
+// Reads the confirmation mail Mailpit caught for this address and visits the
+// link in it, the same as a person clicking it, so a brand new signup
+// finishes email confirmation before the test signs in.
+export async function confirmSignup(mailUrl, email) {
+  for (let tries = 0; tries < 30; tries++) {
+    const list = await fetch(`${mailUrl}/api/v1/search?query=to:${encodeURIComponent(email)}`).then((r) => r.json());
+    const found = list.messages?.[0];
+    if (found) {
+      const msg = await fetch(`${mailUrl}/api/v1/message/${found.ID}`).then((r) => r.json());
+      const link = msg.Text.match(/http:\S+\/auth\/v1\/verify\?\S+/)?.[0];
+      if (!link) throw new Error(`no confirmation link in mail to ${email}`);
+      const res = await fetch(link, { redirect: 'manual' });
+      if (res.status >= 400) throw new Error(`confirming ${email} failed: ${res.status}`);
+      return;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  throw new Error(`no confirmation mail arrived for ${email}`);
+}
+
 // Keys and tokens are cut short everywhere they are printed or saved.
 export const redact = (s) =>
   String(s).replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, (t) => `${t.slice(0, 12)}...[cut]`);
