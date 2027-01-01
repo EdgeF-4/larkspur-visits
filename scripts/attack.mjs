@@ -53,6 +53,9 @@ export async function attack(ctx, { quiet = false } = {}) {
       note('replay the key taken from the old build (signing secret rotated)', sameAsVulnerable(res));
       if (res.status === 200 && rows(res)) open = true;
     }
+    const add = await call('POST', '/functions/v1/add-carer', { token: otherCarer.token, body: { email: `x${Date.now()}@outside.example`, password: PASSWORD, fullName: 'x' } });
+    note('POST /functions/v1/add-carer  (a carer, not a manager; the server function exists only after the fix)', `${add.status} ${short(add.data, 90)}`);
+    if (add.status === 200) open = true;
     return open;
   });
 
