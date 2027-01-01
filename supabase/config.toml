@@ -42,3 +42,6 @@ enabled = true
 
 [functions.visit-export]
 verify_jwt = true
+
+[functions.add-carer]
+verify_jwt = true

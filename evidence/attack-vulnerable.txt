@@ -1,0 +1,72 @@
+# command: npm run retest  (attack step)
+# date: 2027-01-01T05:42:56.282Z
+# version: vulnerable (2b088d5)
+
+OPEN    F-01  Master database key is inside the app
+          read the keys out of the Android bundle
+            -> keys found, by role: anon, service_role
+          GET /rest/v1/client_access  (key from the bundle: eyJhbGciOiJI...)
+            -> 200 [{"door_code":"4071#","contact_phone":"555-0142"},{"door_code":"9925#","contact_phone":"555-0177"},{"door_code":"3318#","contact_phone":"555-0163"}]
+OPEN    F-02  Door codes and emergency contacts are readable by anyone
+          GET /rest/v1/client_access  (anon key, not signed in)
+            -> 200 [{"door_code":"4071#","contact_name":"Daughter","contact_phone":"555-0142"},{"door_code":"9925#","contact_name":"Neighbor at no. 5","contact_phone":"555-0177"},{"door_code":"3318#","contact_name":"Son","contact_phone":"555-016...
+OPEN    F-05  Any signed-in user reads every agency's clients and notes
+          GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"}]
+          GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"id":"d0000000-0000-4000-8000-000000000001","carer_id":"618be131-d144-4a65-a7ec-3bc1b3de16e2","starts_at":"2027-01-01T09:00:00+00:00"},{"id":"d0000000-0000-4000-8000-000000000002","carer_id":"618be131-d144-4a65-a7ec-3bc1b3de...
+          GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)
+            -> 200 [{"body":"Breakfast and tablets taken. Small bruise on left arm, photo added."}]
+          GET /rest/v1/clients  (one client family, should see only their relative)
+            -> 200 [{"display_name":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2"},{"display_name":"Mr. Holloway","address":"3 Quarry Lane"},{"display_name":"Ms. Varga","address":"27 Tanner Street"}]
+OPEN    F-04  Timesheet export returns any carer's visits on request
+          POST /functions/v1/visit-export {"userId":"<someone else>"}  (anon key, not signed in)
+            -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},{"starts_at":"2027-01-01T13:00:00+00:0...
+          POST /functions/v1/visit-export {"userId":"<someone else>"}  (carer of a different agency)
+            -> 200 {"rows":[{"starts_at":"2027-01-01T09:00:00+00:00","client":"Mrs. Adeyemi","address":"14 Alder Row, Flat 2","notes":["Breakfast and tablets taken. Small bruise on left arm, photo added."]},{"starts_at":"2027-01-01T13:00:00+00:0...
+OPEN    F-03  Visit photos are on public links
+          GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)
+            -> 200 image/jpeg, photo downloaded
+          POST /storage/v1/object/list/visit-photos  (anon key)
+            -> 200 ["photo-1.jpg"]
+OPEN    F-06  Invite codes are short, predictable and can be guessed without limit
+          manager makes an invite while Math.random is pinned to 0.123456
+            -> code length 6, 10 symbols (20 bits), follows Math.random: yes
+          POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account
+            -> 300 answered, 0 refused
+OPEN    F-12  A manager can switch on the paid plan without paying
+          PATCH /rest/v1/agencies {"plan":"pro"}  (manager on the free plan, no payment)
+            -> 200 [{"id":"a0000000-0000-4000-8000-000000000002","name":"Bramblefold Support","plan":"pro"}]
+          POST /rest/v1/rpc/monthly_report  (paid feature)
+            -> 200 {"visits":1,"done":0}
+OPEN    F-08  Login session is kept in plain app storage
+          sign in with the app code, then read the plain app storage
+            -> refresh token readable in plain storage under sb-127-auth-token: {"access_token":"eyJhbGciOiJF...[cut]","token_type":"bearer","expires_in":3600,"expires_at...
+          and the keystore-backed storage
+            -> 0 entries
+OPEN    F-09  A link can mark a visit done and open an outside page
+          open larkspur://visit/<id>?action=complete&next=https://larkspur-login.invalid/signin
+            -> visit status after the link: done; outside pages opened: https://larkspur-login.invalid/signin
+OPEN    F-11  Tokens, door codes and health notes are written to the device log
+          sign in, open a visit, save a note; read what the app wrote to the device log
+            -> log contains: access token, door code, client name and address, note text (health)
+OPEN    F-16  The Android app allows unencrypted traffic
+          read the generated AndroidManifest.xml
+            -> usesCleartextTraffic=true
+OPEN    F-17  Android backup is on and the app asks for permissions it does not use
+          read the generated AndroidManifest.xml
+            -> allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA...
+
+Checked and fine
+OK      C-1  The anon key and project URL are inside the app
+          anon key found in bundle; rows it reads without sign-in: profiles 0, agencies 0, invites 0, visits 0, visit_notes 0, clients 0
+OK      C-2  A user can write to their own profile row
+          changing own role and agency: 403 {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr...
+OK      C-3  The main activity is exported
+          exported components: activity .MainActivity. Needed for the launcher icon and larkspur:// links.
+OK      C-4  Math.random appears in the network code
+          src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)
+
+Invite guessing speed on this machine: 604 per second
+
+12 open, 0 closed, of 12

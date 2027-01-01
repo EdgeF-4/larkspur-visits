@@ -1,0 +1,11 @@
+# command: npx expo export --platform android  (then searched for keys and addresses)
+# date: 2027-01-01T05:42:57.598Z
+# version: vulnerable (2b088d5)
+
+file: entry-a272356e36ff9b76ecde5524a2c206f4.hbc
+size: 3209488 bytes
+format: Hermes bytecode, version 99
+keys of the local stack found: 2
+  role anon: eyJhbGciOiJI...[cut]
+  role service_role: eyJhbGciOiJI...[cut]
+local API address found: http://127.0.0.1:56321

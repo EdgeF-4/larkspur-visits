@@ -1,0 +1,206 @@
+{
+  "date": "2027-01-01T05:42:56.282Z",
+  "version": "vulnerable (2b088d5)",
+  "results": [
+    {
+      "id": "F-01",
+      "title": "Master database key is inside the app",
+      "open": true,
+      "proof": [
+        {
+          "request": "read the keys out of the Android bundle",
+          "response": "keys found, by role: anon, service_role"
+        },
+        {
+          "request": "GET /rest/v1/client_access  (key from the bundle: eyJhbGciOiJI...)",
+          "response": "200 [{\"door_code\":\"4071#\",\"contact_phone\":\"555-0142\"},{\"door_code\":\"9925#\",\"contact_phone\":\"555-0177\"},{\"door_code\":\"3318#\",\"contact_phone\":\"555-0163\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-02",
+      "title": "Door codes and emergency contacts are readable by anyone",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /rest/v1/client_access  (anon key, not signed in)",
+          "response": "200 [{\"door_code\":\"4071#\",\"contact_name\":\"Daughter\",\"contact_phone\":\"555-0142\"},{\"door_code\":\"9925#\",\"contact_name\":\"Neighbor at no. 5\",\"contact_phone\":\"555-0177\"},{\"door_code\":\"3318#\",\"contact_name\":\"Son\",\"contact_phone\":\"555-016..."
+        }
+      ]
+    },
+    {
+      "id": "F-05",
+      "title": "Any signed-in user reads every agency's clients and notes",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /rest/v1/clients?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"}]"
+        },
+        {
+          "request": "GET /rest/v1/visits?agency_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"id\":\"d0000000-0000-4000-8000-000000000001\",\"carer_id\":\"618be131-d144-4a65-a7ec-3bc1b3de16e2\",\"starts_at\":\"2027-01-01T09:00:00+00:00\"},{\"id\":\"d0000000-0000-4000-8000-000000000002\",\"carer_id\":\"618be131-d144-4a65-a7ec-3bc1b3de..."
+        },
+        {
+          "request": "GET /rest/v1/visit_notes?visit_id=eq.<other agency>  (a carer of a different agency)",
+          "response": "200 [{\"body\":\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"}]"
+        },
+        {
+          "request": "GET /rest/v1/clients  (one client family, should see only their relative)",
+          "response": "200 [{\"display_name\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\"},{\"display_name\":\"Mr. Holloway\",\"address\":\"3 Quarry Lane\"},{\"display_name\":\"Ms. Varga\",\"address\":\"27 Tanner Street\"}]"
+        }
+      ]
+    },
+    {
+      "id": "F-04",
+      "title": "Timesheet export returns any carer's visits on request",
+      "open": true,
+      "proof": [
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (anon key, not signed in)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+        },
+        {
+          "request": "POST /functions/v1/visit-export {\"userId\":\"<someone else>\"}  (carer of a different agency)",
+          "response": "200 {\"rows\":[{\"starts_at\":\"2027-01-01T09:00:00+00:00\",\"client\":\"Mrs. Adeyemi\",\"address\":\"14 Alder Row, Flat 2\",\"notes\":[\"Breakfast and tablets taken. Small bruise on left arm, photo added.\"]},{\"starts_at\":\"2027-01-01T13:00:00+00:0..."
+        }
+      ]
+    },
+    {
+      "id": "F-03",
+      "title": "Visit photos are on public links",
+      "open": true,
+      "proof": [
+        {
+          "request": "GET /storage/v1/object/public/visit-photos/<visit>/photo-1.jpg  (no key at all)",
+          "response": "200 image/jpeg, photo downloaded"
+        },
+        {
+          "request": "POST /storage/v1/object/list/visit-photos  (anon key)",
+          "response": "200 [\"photo-1.jpg\"]"
+        }
+      ]
+    },
+    {
+      "id": "F-06",
+      "title": "Invite codes are short, predictable and can be guessed without limit",
+      "open": true,
+      "proof": [
+        {
+          "request": "manager makes an invite while Math.random is pinned to 0.123456",
+          "response": "code length 6, 10 symbols (20 bits), follows Math.random: yes"
+        },
+        {
+          "request": "POST /rest/v1/rpc/redeem_invite  x300 wrong codes, one new account",
+          "response": "300 answered, 0 refused"
+        }
+      ]
+    },
+    {
+      "id": "F-12",
+      "title": "A manager can switch on the paid plan without paying",
+      "open": true,
+      "proof": [
+        {
+          "request": "PATCH /rest/v1/agencies {\"plan\":\"pro\"}  (manager on the free plan, no payment)",
+          "response": "200 [{\"id\":\"a0000000-0000-4000-8000-000000000002\",\"name\":\"Bramblefold Support\",\"plan\":\"pro\"}]"
+        },
+        {
+          "request": "POST /rest/v1/rpc/monthly_report  (paid feature)",
+          "response": "200 {\"visits\":1,\"done\":0}"
+        }
+      ]
+    },
+    {
+      "id": "F-08",
+      "title": "Login session is kept in plain app storage",
+      "open": true,
+      "proof": [
+        {
+          "request": "sign in with the app code, then read the plain app storage",
+          "response": "refresh token readable in plain storage under sb-127-auth-token: {\"access_token\":\"eyJhbGciOiJF...[cut]\",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at..."
+        },
+        {
+          "request": "and the keystore-backed storage",
+          "response": "0 entries"
+        }
+      ]
+    },
+    {
+      "id": "F-09",
+      "title": "A link can mark a visit done and open an outside page",
+      "open": true,
+      "proof": [
+        {
+          "request": "open larkspur://visit/<id>?action=complete&next=https://larkspur-login.invalid/signin",
+          "response": "visit status after the link: done; outside pages opened: https://larkspur-login.invalid/signin"
+        }
+      ]
+    },
+    {
+      "id": "F-11",
+      "title": "Tokens, door codes and health notes are written to the device log",
+      "open": true,
+      "proof": [
+        {
+          "request": "sign in, open a visit, save a note; read what the app wrote to the device log",
+          "response": "log contains: access token, door code, client name and address, note text (health)"
+        }
+      ]
+    },
+    {
+      "id": "F-16",
+      "title": "The Android app allows unencrypted traffic",
+      "open": true,
+      "proof": [
+        {
+          "request": "read the generated AndroidManifest.xml",
+          "response": "usesCleartextTraffic=true"
+        }
+      ]
+    },
+    {
+      "id": "F-17",
+      "title": "Android backup is on and the app asks for permissions it does not use",
+      "open": true,
+      "proof": [
+        {
+          "request": "read the generated AndroidManifest.xml",
+          "response": "allowBackup=true; permissions the app does not need: READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE; all: INTERNET, READ_EXTERNAL_STORAGE, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, VIBRATE, WRITE_EXTERNA..."
+        }
+      ]
+    }
+  ],
+  "checked": [
+    {
+      "id": "C-1",
+      "title": "The anon key and project URL are inside the app",
+      "ok": true,
+      "detail": "anon key found in bundle; rows it reads without sign-in: profiles 0, agencies 0, invites 0, visits 0, visit_notes 0, clients 0"
+    },
+    {
+      "id": "C-2",
+      "title": "A user can write to their own profile row",
+      "ok": true,
+      "detail": "changing own role and agency: 403 {\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the current role with: GRANT UPDATE ON public.pr..."
+    },
+    {
+      "id": "C-3",
+      "title": "The main activity is exported",
+      "ok": true,
+      "detail": "exported components: activity .MainActivity. Needed for the launcher icon and larkspur:// links."
+    },
+    {
+      "id": "C-4",
+      "title": "Math.random appears in the network code",
+      "ok": true,
+      "detail": "src/lib/retry.ts: const jitter = Math.floor(Math.random() * 200); (spreads out retries; protects nothing)"
+    }
+  ],
+  "measured": {
+    "guessesPerSecond": 604,
+    "answered": 300,
+    "tries": 300,
+    "codeBits": 20
+  }
+}
