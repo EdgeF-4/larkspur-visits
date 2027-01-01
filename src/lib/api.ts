@@ -1,6 +1,5 @@
 import { supabase } from './supabase';
 import { log } from './log';
-import { makeInviteCode } from './invite';
 import { withRetry } from './retry';
 import type { Agency, ClientAccess, Note, Profile, VisitRow } from './types';
 
@@ -117,14 +116,11 @@ export async function exportMyVisits(month: string) {
   return data as { rows: { starts_at: string; client: string; address: string; notes: string[] }[] };
 }
 
+// The server makes the code, so the phone cannot pick or predict it.
 export async function createInvite(role: 'carer' | 'client') {
-  const profile = await myProfile();
-  const code = makeInviteCode();
-  const { error } = await supabase
-    .from('invites')
-    .insert({ code, agency_id: profile.agency_id, role, created_by: profile.id });
+  const { data, error } = await supabase.rpc('create_invite', { p_role: role });
   if (error) throw error;
-  return code;
+  return data as string;
 }
 
 export async function redeemInvite(code: string): Promise<boolean> {
